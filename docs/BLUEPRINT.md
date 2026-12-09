@@ -20,7 +20,9 @@ flowchart TD
 - La simulación usa pasos discretos. En cada paso aplica órdenes válidas, calcula producción y crecimiento, incrementa el año, aplica eventos de calendario y evalúa objetivos. El paso devuelve el estado y los eventos generados.
 - Cada evento de escenario tiene ID estable. El guardado conserva los IDs ejecutados para que restaurar una partida no vuelva a dispararlos.
 - Usar IDs de región y una unidad de coordenadas compartida para terreno, edificios, entidades y selección. La cámara interpola altura e inclinación alrededor del punto enfocado.
-- Mantener contratos versionados y validar archivos al importarlos. Los mensajes del Worker devuelven resultado o error asociado al comando. Pausar al restaurar para que el mundo no avance durante la carga.
+- La simulación es determinista. Todo azar sale de un generador con semilla que vive en el estado. El mismo escenario, la misma semilla y los mismos comandos producen el mismo estado. La ubicación de edificios y habitantes en la escena local se deriva de la semilla y del ID de región, así la aldea se ve igual después de recargar.
+- Mantener contratos versionados y validar archivos al importarlos. Cada cambio de `schemaVersion` viene con una migración desde la versión anterior o con un rechazo explícito. Los mensajes del Worker devuelven resultado o error asociado al comando. Pausar al restaurar para que el mundo no avance durante la carga.
+- La simulación se prueba sin interfaz, en Node, sin React ni Three.js. Cada comando tiene pruebas para el caso válido y el inválido. Una prueba de referencia corre la isla del muro con una semilla fija hasta el año 50 y compara el resultado con un estado guardado. Las pruebas se escriben antes que la lógica que comprueban.
 - Usar rutas de recursos compatibles con la base de GitHub Pages y comprobar la aplicación publicada con sus recursos y su Worker.
 
 ## Contratos propuestos
@@ -28,9 +30,9 @@ flowchart TD
 | Contrato | Campos y reglas |
 | --- | --- |
 | Escenario | `schemaVersion`, `id`, mapa y regiones con adyacencias, facciones, estado inicial, reglas, eventos y objetivos opcionales. IDs únicos y referencias válidas. |
-| Estado | Año entero, regiones y propietarios, facciones, recursos, población, edificios, órdenes, relaciones, disponibilidad de cruces e historial de eventos. |
-| Guardado | `schemaVersion`, escenario completo, estado, IDs de eventos aplicados y resultado de campaña si existe. Contiene lo necesario para continuar sin depender de otro archivo. |
-| Exportación | `schemaVersion`, ID del escenario, año, facciones, territorios, recursos, relaciones, órdenes y eventos recientes. Lugares o personajes cuando existan. |
+| Estado | Año entero, semilla y estado del generador aleatorio, regiones y propietarios, facciones, recursos, población, edificios, órdenes, relaciones, disponibilidad de cruces, historial completo de eventos y resumen por año. |
+| Guardado | `schemaVersion`, escenario completo, estado (con su semilla), IDs de eventos aplicados y resultado de campaña si existe. Contiene lo necesario para continuar sin depender de otro archivo. |
+| Exportación | `schemaVersion`, ID del escenario, año, facciones, territorios, recursos, relaciones, órdenes, historial completo de eventos y resumen por año. Lugares o personajes cuando existan. |
 | Comandos | Iniciar, restaurar, pausar, reanudar, cambiar velocidad, avanzar un año y emitir orden. Una orden inválida debe devolver el motivo sin modificar el estado. |
 
 Las dos primeras entregas pueden usar un único mapa regional. El escenario concentra los datos particulares de la isla para que la simulación pueda reutilizarse en otros mapas.

@@ -29,7 +29,7 @@ La primera versión funciona del lado del navegador. Para una partida compartida
 
 ## Estado del juego para Gippy
 
-La primera integración es de solo lectura. **Exportar estado** genera un JSON que se puede compartir con Gippy del chat normal, Dots o GPT Work, según la capacidad de cada entorno para recibir archivos. El estado sale de la simulación directamente, sin OCR. Incluye versión del formato, fecha del mundo, facciones, población, territorios, recursos, relaciones, órdenes y eventos recientes. A escala local, puede incluir información de lugares y personajes que ya existan en la simulación.
+La primera integración es de solo lectura. **Exportar estado** genera un JSON que se puede compartir con Gippy del chat normal, Dots o GPT Work, según la capacidad de cada entorno para recibir archivos. El estado sale de la simulación directamente, sin OCR. Incluye versión del formato, fecha del mundo, facciones, población, territorios, recursos, relaciones, órdenes, el historial completo de eventos y un resumen por año. A escala local, puede incluir información de lugares y personajes que ya existan en la simulación.
 
 Cada exportación describe un momento de la partida. Para ponerse al día, Gippy recibe otra exportación. Una conexión en vivo queda para una etapa posterior. Si más adelante Gippy propone órdenes, la consulta seguirá siendo de solo lectura y las órdenes requerirán aceptación del jugador.
 
