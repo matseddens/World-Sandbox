@@ -37,6 +37,13 @@ Cada exportación describe un momento de la partida. Para ponerse al día, Gippy
 
 Dos barcos llegan a costas opuestas de una isla dividida por un muro. Durante 50 años, cada comunidad crece en su mitad según sus alimentos, población y construcciones. En el año 50 cae el muro. La campaña abre un conflicto. En sandbox se puede cambiar el año de la caída y decidir si el contacto empieza en guerra, en paz o con una tregua.
 
+## Documentación de implementación
+
+- [Specs](docs/SPECS.md)
+- [Blueprint técnico](docs/BLUEPRINT.md)
+- [Módulos](docs/MODULOS.md)
+- [Backlog](docs/BACKLOG.md)
+
 ## Plan de trabajo
 
 | Hito | Entrega | Cómo comprobarlo |
