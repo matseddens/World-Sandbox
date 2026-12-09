@@ -1,0 +1,36 @@
+# Blueprint técnico v0.1
+
+TypeScript, React, Vite, Three.js y un Web Worker. GitHub Pages sirve la compilación estática. La partida vive en el navegador.
+
+```mermaid
+flowchart TD
+    JSON["Escenario JSON"] --> V["Validación de formatos"]
+    V --> W["Simulación en Worker"]
+    UI["Interfaz React"] -->|Órdenes y tiempo| W
+    W -->|Estado y eventos| UI
+    UI --> R["Mapa y escena Three.js"]
+    UI --> P["Guardado local"]
+    P --> V
+    UI --> E["Exportación para Gippy"]
+```
+
+## Reglas de implementación
+
+- El Worker es dueño del estado de partida. La interfaz envía comandos y recibe instantáneas. Three.js dibuja a partir de una instantánea y del nivel de zoom.
+- La simulación usa pasos discretos. En cada paso aplica órdenes válidas, calcula producción y crecimiento, incrementa el año, aplica eventos de calendario y evalúa objetivos. El paso devuelve el estado y los eventos generados.
+- Cada evento de escenario tiene ID estable. El guardado conserva los IDs ejecutados para que restaurar una partida no vuelva a dispararlos.
+- Usar IDs de región y una unidad de coordenadas compartida para terreno, edificios, entidades y selección. La cámara interpola altura e inclinación alrededor del punto enfocado.
+- Mantener contratos versionados y validar archivos al importarlos. Los mensajes del Worker devuelven resultado o error asociado al comando. Pausar al restaurar para que el mundo no avance durante la carga.
+- Usar rutas de recursos compatibles con la base de GitHub Pages y comprobar la aplicación publicada con sus recursos y su Worker.
+
+## Contratos propuestos
+
+| Contrato | Campos y reglas |
+| --- | --- |
+| Escenario | `schemaVersion`, `id`, mapa y regiones con adyacencias, facciones, estado inicial, reglas, eventos y objetivos opcionales. IDs únicos y referencias válidas. |
+| Estado | Año entero, regiones y propietarios, facciones, recursos, población, edificios, órdenes, relaciones, disponibilidad de cruces e historial de eventos. |
+| Guardado | `schemaVersion`, escenario completo, estado, IDs de eventos aplicados y resultado de campaña si existe. Contiene lo necesario para continuar sin depender de otro archivo. |
+| Exportación | `schemaVersion`, ID del escenario, año, facciones, territorios, recursos, relaciones, órdenes y eventos recientes. Lugares o personajes cuando existan. |
+| Comandos | Iniciar, restaurar, pausar, reanudar, cambiar velocidad, avanzar un año y emitir orden. Una orden inválida debe devolver el motivo sin modificar el estado. |
+
+Las dos primeras entregas pueden usar un único mapa regional. El escenario concentra los datos particulares de la isla para que la simulación pueda reutilizarse en otros mapas.
