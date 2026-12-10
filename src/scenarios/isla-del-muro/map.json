@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "isla-del-muro",
+  "name": "La isla del muro",
+  "regions": [
+    {
+      "id": "noroeste",
+      "name": "Noroeste",
+      "polygon": [
+        { "x": 0, "z": -6 },
+        { "x": 0, "z": -2 },
+        { "x": -9.7, "z": -2 },
+        { "x": -8, "z": -4.5 },
+        { "x": -4, "z": -5.8 }
+      ],
+      "neighbors": ["oeste", "noreste"]
+    },
+    {
+      "id": "oeste",
+      "name": "Oeste",
+      "polygon": [
+        { "x": 0, "z": -2 },
+        { "x": 0, "z": 2 },
+        { "x": -9.8, "z": 2 },
+        { "x": -10, "z": -1.5 },
+        { "x": -9.7, "z": -2 }
+      ],
+      "neighbors": ["noroeste", "suroeste", "este"]
+    },
+    {
+      "id": "suroeste",
+      "name": "Suroeste",
+      "polygon": [
+        { "x": 0, "z": 2 },
+        { "x": 0, "z": 6.2 },
+        { "x": -3, "z": 6 },
+        { "x": -7, "z": 5.2 },
+        { "x": -9.8, "z": 2 }
+      ],
+      "neighbors": ["oeste", "sureste"]
+    },
+    {
+      "id": "noreste",
+      "name": "Noreste",
+      "polygon": [
+        { "x": 0, "z": -6 },
+        { "x": 4, "z": -5.5 },
+        { "x": 8, "z": -4 },
+        { "x": 9.3, "z": -2 },
+        { "x": 0, "z": -2 }
+      ],
+      "neighbors": ["este", "noroeste"]
+    },
+    {
+      "id": "este",
+      "name": "Este",
+      "polygon": [
+        { "x": 0, "z": -2 },
+        { "x": 9.3, "z": -2 },
+        { "x": 10, "z": -1 },
+        { "x": 9.6, "z": 2 },
+        { "x": 0, "z": 2 }
+      ],
+      "neighbors": ["noreste", "sureste", "oeste"]
+    },
+    {
+      "id": "sureste",
+      "name": "Sureste",
+      "polygon": [
+        { "x": 0, "z": 2 },
+        { "x": 9.6, "z": 2 },
+        { "x": 9.5, "z": 2.5 },
+        { "x": 7, "z": 5 },
+        { "x": 3, "z": 6 },
+        { "x": 0, "z": 6.2 }
+      ],
+      "neighbors": ["este", "suroeste"]
+    }
+  ],
+  "walls": [
+    {
+      "id": "muro",
+      "name": "El muro",
+      "path": [
+        { "x": 0, "z": -6 },
+        { "x": 0, "z": 6.2 }
+      ],
+      "between": [
+        ["noroeste", "noreste"],
+        ["oeste", "este"],
+        ["suroeste", "sureste"]
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "desembarco-oeste",
+      "kind": "landing",
+      "name": "Desembarco del oeste",
+      "regionId": "oeste",
+      "position": { "x": -8.6, "z": 0 }
+    },
+    {
+      "id": "desembarco-este",
+      "kind": "landing",
+      "name": "Desembarco del este",
+      "regionId": "este",
+      "position": { "x": 8.6, "z": 0.4 }
+    }
+  ]
+}
