@@ -200,6 +200,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     },
     dispose() {
       renderer.setAnimationLoop(null)
+      villagers.dispose()
       observer.disconnect()
       canvas.removeEventListener('wheel', onWheel)
       canvas.removeEventListener('pointerdown', onPointerDown)

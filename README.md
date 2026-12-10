@@ -16,7 +16,7 @@ World of Conflict, War of Dots y Dummynation son referencias de género para la 
 
 Desde arriba se ve el mapa global con territorios, fronteras y asentamientos. Al acercarse, la cámara baja y presenta el terreno, los fondos y los edificios en 3D. Los personajes se dibujan como sprites 2D. El mapa y la escena local representan el mismo estado del mundo, así que el zoom conserva la ubicación y los cambios de la partida.
 
-La estética es 3D de baja resolución con texturas pixeladas y personajes en sprites, al estilo PS1. Final Fantasy Tactics es referencia de estilo, no de contenido. En el primer hito se comparó con una variante voxel con destrucción y quedó elegido PS1.
+La estética es 3D de baja resolución con texturas pixeladas y personajes en sprites, al estilo PS1. Final Fantasy Tactics es referencia de estilo, no de contenido. Los sprites y las texturas se dibujan en Piskel; la guía está en [docs/RECURSOS.md](docs/RECURSOS.md). En el primer hito se comparó con una variante voxel con destrucción y quedó elegido PS1.
 
 En modo storytelling, la escena local reproduce un momento del canon. No simula: pone en escena lo que la simulación ya resolvió.
 

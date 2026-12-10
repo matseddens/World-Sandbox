@@ -1,13 +1,14 @@
 # Backlog inicial
 
-WS-01, WS-02 y WS-03 están hechas; en WS-03 quedó elegido el estilo PS1. El resto está pendiente. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
+WS-01, WS-02 y WS-03 están hechas; en WS-03 quedó elegido el estilo PS1. WS-18 está en curso: el juego ya carga recursos dibujados en Piskel ([Recursos](RECURSOS.md)). El resto está pendiente. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
 
 | ID | Hito | Trabajo | Depende de | Entrega comprobable |
 | --- | --- | --- | --- | --- |
 | WS-01 | 1 | Crear base TypeScript, React, Vite y Three.js | — | La aplicación abre y prepara una compilación estática. |
 | WS-02 | 1 | Definir el contrato mínimo de mapa (regiones, adyacencias, coordenadas compartidas, muro) con su validador, y modelar la isla con él | WS-01 | Se reconoce la división de la isla en el mapa. El validador rechaza un mapa con una referencia rota. |
 | WS-03 | 1 | Implementar cámara y aldea de muestra en estilo PS1, y la misma aldea en variante voxel con destrucción | WS-02 | Zoom reversible del mapa a edificios 3D y personajes 2D. Las dos variantes se pueden comparar y queda elegido el estilo, con el peso de cada una medido. S01, D3 |
-| WS-04 | 1 | Preparar GitHub Pages y publicar la demo | WS-03 | La demo abre en Pages con sus recursos. S08 |
+| WS-18 | 1 | Llevar la aldea a un cuadro de referencia visual: sprites y texturas dibujados en Piskel por Matías y Gippy, terreno con alturas, cámara casi isométrica, paleta y luz definidas | WS-03 | Matías aprueba una imagen fija de la aldea con la calidad buscada. Queda decidido si el contrato de mapa necesita alturas. D3 |
+| WS-04 | 1 | Preparar GitHub Pages y publicar la demo | WS-18 | La demo abre en Pages con sus recursos. S08 |
 | WS-05 | 2 | Ampliar los contratos, sumar el generador con semilla y el paso mensual en Worker | WS-02 | Pausa, velocidad, avance de un mes y de un año producen estados coherentes. La misma semilla y los mismos comandos dan el mismo estado. Pruebas de comandos en Node. S02 |
 | WS-06 | 2 | Agregar economía, construcción, eventos con opciones, rasgos, líderes y políticas de facción | WS-05 | Las dos comunidades crecen y las prioridades cambian su evolución. Respuestas distintas producen rasgos distintos. Una facción sin jugador decide sola. S02, S09, D1 |
 | WS-13 | 2 | Implementar el director | WS-06 | Con la misma semilla el director elige la misma secuencia de eventos. Después de una crisis mayor respeta el período de respiro. S10, D5 |
@@ -22,7 +23,7 @@ WS-01, WS-02 y WS-03 están hechas; en WS-03 quedó elegido el estilo PS1. El re
 | WS-11 | 5 | Exportar estado, historial completo, resumen por año y canon para el narrador IA | WS-10, WS-16 | El JSON permite reconstruir lo ocurrido del año 0 al 50 en una conversación. S07, D5 |
 | WS-12 | 5 | Comprobar la primera versión publicada | WS-04, WS-11, WS-17 | Campaña, reanudación, variante, canon en escena y exportación funcionan desde Pages. S08 |
 
-Los IDs WS-13 a WS-17 se sumaron después de las decisiones del 2026-12-10. La tabla sigue el orden de trabajo, no el orden numérico.
+Los IDs WS-13 a WS-18 se sumaron después de las decisiones del 2026-12-10. La tabla sigue el orden de trabajo, no el orden numérico.
 
 ## Después de la primera versión
 

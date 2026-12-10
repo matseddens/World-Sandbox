@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from '../../contracts/geometry.ts'
 import type { HouseSpec, VillageLayout } from '../layout/village.ts'
+import { withArt } from '../art/loader.ts'
 import { applyVertexSnap, paintLeaves, paintPlanks, paintRoof, pixelTexture } from '../ps1.ts'
 import { LAND_HEIGHT, scaleBoxUvs } from '../terrain.ts'
 
@@ -11,10 +12,10 @@ const VARIANTS = 3
 export function buildPs1Village(layout: VillageLayout): THREE.Group {
   const group = new THREE.Group()
   const walls = Array.from({ length: VARIANTS }, (_, v) =>
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: pixelTexture(32, 300 + v, paintPlanks(v)) })),
+    applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(32, 300 + v, paintPlanks(v)), `madera-${v + 1}`) })),
   )
   const roofs = Array.from({ length: VARIANTS }, (_, v) =>
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: pixelTexture(32, 400 + v, paintRoof(v)), flatShading: true })),
+    applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(32, 400 + v, paintRoof(v)), `techo-${v + 1}`), flatShading: true })),
   )
   const door = applyVertexSnap(new THREE.MeshLambertMaterial({ color: 0x2e2218 }))
 
@@ -62,7 +63,7 @@ function buildTrees(trees: readonly Point[]): THREE.Group {
   )
   const canopies = new THREE.InstancedMesh(
     canopyGeometry,
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: pixelTexture(16, 500, paintLeaves), flatShading: true })),
+    applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(16, 500, paintLeaves), 'hojas'), flatShading: true })),
     trees.length,
   )
   const dummy = new THREE.Object3D()
