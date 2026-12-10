@@ -5,25 +5,20 @@ import type { VillageSite } from '../contracts/village.ts'
 import { approachView, cameraPose, clampZoom, type CameraView } from './camera.ts'
 import { layoutVillage } from './layout/village.ts'
 import { PS1_LINES } from './ps1.ts'
-import type { ViewStyle } from './style.ts'
 import { buildTerrain, LAND_HEIGHT, mapCenter } from './terrain.ts'
 import { buildPs1Village } from './village/ps1Village.ts'
 import { createVillagers } from './village/villagers.ts'
-import { buildVoxelVillage, type VoxelVillage } from './village/voxelVillage.ts'
 
 export interface SceneStats {
-  style: ViewStyle
   drawCalls: number
   triangles: number
   /** Tiempo de CPU para actualizar y dibujar un cuadro, promedio. */
   frameMs: number
   fps: number
   resolution: string
-  voxels: number
 }
 
 export interface WorldSceneOptions {
-  style: ViewStyle
   village: VillageSite
   initialView?: CameraView
   onStats?: (stats: SceneStats) => void
@@ -34,9 +29,6 @@ export interface WorldScene {
   getView(): CameraView
   goToMap(): void
   goToVillage(): void
-  /** Solo en estilo voxel. Devuelve false si no quedan casas en pie. */
-  demolishHouse(): boolean
-  rebuildVillage(): void
 }
 
 const VILLAGE_ZOOM = 0.92
@@ -50,11 +42,11 @@ const DRAG_THRESHOLD_PX = 3
  * misma escena: el zoom conserva la ubicación.
  */
 export function createWorldScene(container: HTMLElement, map: WorldMap, options: WorldSceneOptions): WorldScene {
-  const { style, village } = options
-  const ps1 = style === 'ps1'
+  const { village } = options
 
-  const renderer = new THREE.WebGLRenderer({ antialias: !ps1 })
-  renderer.domElement.style.imageRendering = ps1 ? 'pixelated' : 'auto'
+  // Estilo PS1: pocas líneas, sin suavizado, ampliado con píxeles duros.
+  const renderer = new THREE.WebGLRenderer({ antialias: false })
+  renderer.domElement.style.imageRendering = 'pixelated'
   renderer.domElement.style.display = 'block'
   renderer.domElement.style.touchAction = 'none'
   container.appendChild(renderer.domElement)
@@ -62,7 +54,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   const background = new THREE.Color(0x0d1b24)
   const scene = new THREE.Scene()
   scene.background = background
-  const fog = ps1 ? new THREE.Fog(background, 100, 200) : null
+  const fog = new THREE.Fog(background, 100, 200)
   scene.fog = fog
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200)
@@ -72,18 +64,12 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   sun.position.set(6, 12, 4)
   scene.add(sun)
 
-  scene.add(buildTerrain(map, style))
+  scene.add(buildTerrain(map))
 
   const region = map.regions.find((r) => r.id === village.regionId)
   if (!region) throw new Error(`La aldea "${village.id}" apunta a la región "${village.regionId}", que no existe.`)
   const layout = layoutVillage(village, region.polygon)
-  let voxelVillage: VoxelVillage | null = null
-  if (ps1) {
-    scene.add(buildPs1Village(layout))
-  } else {
-    voxelVillage = buildVoxelVillage(layout, village.seed)
-    scene.add(voxelVillage.group)
-  }
+  scene.add(buildPs1Village(layout))
   const villagers = createVillagers(village.villagers, layout.walkPoints, village.seed + 50)
   scene.add(villagers.group)
 
@@ -96,11 +82,9 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     const pose = cameraPose(view, LAND_HEIGHT)
     camera.position.set(pose.position.x, pose.position.y, pose.position.z)
     camera.lookAt(pose.target.x, pose.target.y, pose.target.z)
-    if (fog) {
-      const distance = camera.position.distanceTo(new THREE.Vector3(pose.target.x, pose.target.y, pose.target.z))
-      fog.near = distance * 2.5
-      fog.far = distance * 6
-    }
+    const distance = camera.position.distanceTo(new THREE.Vector3(pose.target.x, pose.target.y, pose.target.z))
+    fog.near = distance * 2.5
+    fog.far = distance * 6
   }
 
   const raycaster = new THREE.Raycaster()
@@ -170,7 +154,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   const resize = () => {
     const { clientWidth, clientHeight } = container
     if (clientWidth === 0 || clientHeight === 0) return
-    renderer.setPixelRatio(ps1 ? PS1_LINES / clientHeight : Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(PS1_LINES / clientHeight)
     renderer.setSize(clientWidth, clientHeight)
     camera.aspect = clientWidth / clientHeight
     camera.updateProjectionMatrix()
@@ -189,7 +173,6 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     if (!drag) view = approachView(view, target, dt)
     applyCamera()
     villagers.update(dt)
-    voxelVillage?.update(dt)
     renderer.render(scene, camera)
     statsWindow.cpuMs += performance.now() - started
     statsWindow.frames++
@@ -197,13 +180,11 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     if (statsWindow.elapsed >= 0.5 && options.onStats) {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2())
       options.onStats({
-        style,
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         frameMs: statsWindow.cpuMs / statsWindow.frames,
         fps: statsWindow.frames / statsWindow.elapsed,
         resolution: `${size.x}×${size.y}`,
-        voxels: voxelVillage?.voxelCount ?? 0,
       })
       statsWindow = { elapsed: 0, frames: 0, cpuMs: 0 }
     }
@@ -217,8 +198,6 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     goToVillage() {
       target = { focus: { ...village.center }, zoom: VILLAGE_ZOOM }
     },
-    demolishHouse: () => voxelVillage?.demolishNext() ?? false,
-    rebuildVillage: () => voxelVillage?.rebuild(),
     dispose() {
       renderer.setAnimationLoop(null)
       observer.disconnect()

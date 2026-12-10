@@ -3,23 +3,21 @@ import type { WorldMap } from '../contracts/map.ts'
 import type { VillageSite } from '../contracts/village.ts'
 import type { CameraView } from './camera.ts'
 import { createWorldScene, type SceneStats, type WorldScene } from './createWorldScene.ts'
-import type { ViewStyle } from './style.ts'
 
-export type WorldControls = Pick<WorldScene, 'goToMap' | 'goToVillage' | 'demolishHouse' | 'rebuildVillage'>
+export type WorldControls = Pick<WorldScene, 'goToMap' | 'goToVillage'>
 
 interface WorldCanvasProps {
   map: WorldMap
   village: VillageSite
-  style: ViewStyle
   onReady?: (controls: WorldControls | null) => void
   onStats?: (stats: SceneStats) => void
 }
 
 /**
- * Monta la escena Three.js. Al cambiar de estilo la escena se rearma, pero la
- * cámara conserva su lugar para comparar los estilos desde el mismo punto.
+ * Monta la escena Three.js. Si la escena se rearma (por ejemplo, al cambiar
+ * de mapa o de aldea), la cámara conserva su lugar.
  */
-export function WorldCanvas({ map, village, style, onReady, onStats }: WorldCanvasProps) {
+export function WorldCanvas({ map, village, onReady, onStats }: WorldCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<CameraView | undefined>(undefined)
   const onStatsRef = useRef(onStats)
@@ -31,7 +29,6 @@ export function WorldCanvas({ map, village, style, onReady, onStats }: WorldCanv
     const container = containerRef.current
     if (!container) return
     const scene = createWorldScene(container, map, {
-      style,
       village,
       initialView: viewRef.current,
       onStats: (stats) => onStatsRef.current?.(stats),
@@ -42,7 +39,7 @@ export function WorldCanvas({ map, village, style, onReady, onStats }: WorldCanv
       onReady?.(null)
       scene.dispose()
     }
-  }, [map, village, style, onReady])
+  }, [map, village, onReady])
 
   return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
 }

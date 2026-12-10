@@ -2,36 +2,31 @@ import * as THREE from 'three'
 import type { Point } from '../contracts/geometry.ts'
 import type { MapLandmark, MapWall, WorldMap } from '../contracts/map.ts'
 import { applyVertexSnap, paintGround, paintStone, pixelTexture } from './ps1.ts'
-import type { ViewStyle } from './style.ts'
 
 export const LAND_HEIGHT = 0.4
 const WALL_HEIGHT = 0.9
 const WALL_WIDTH = 0.25
-const REGION_TINTS = [0xc9b27c, 0xb8a46e, 0xa89a66, 0xbfae78, 0xae9f6a, 0xc4b07a]
 const GROUND_TEXELS_PER_UNIT = 2
 
 /** Mar, regiones, bordes, muro y desembarcos dibujados desde el mapa. */
-export function buildTerrain(map: WorldMap, style: ViewStyle): THREE.Group {
+export function buildTerrain(map: WorldMap): THREE.Group {
   const group = new THREE.Group()
-  const ps1 = style === 'ps1'
 
   const sea = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshLambertMaterial({ color: 0x1f4a5c }))
   sea.rotation.x = -Math.PI / 2
   group.add(sea)
 
-  const ground = ps1 ? pixelTexture(32, 101, paintGround) : null
-  if (ground) ground.repeat.set(GROUND_TEXELS_PER_UNIT / 1, GROUND_TEXELS_PER_UNIT / 1)
+  const ground = pixelTexture(32, 101, paintGround)
+  ground.repeat.set(GROUND_TEXELS_PER_UNIT, GROUND_TEXELS_PER_UNIT)
 
-  map.regions.forEach((region, index) => {
-    const material = ps1
-      ? applyVertexSnap(new THREE.MeshLambertMaterial({ map: ground, color: 0xffffff }))
-      : new THREE.MeshLambertMaterial({ color: REGION_TINTS[index % REGION_TINTS.length], flatShading: true })
+  map.regions.forEach((region) => {
+    const material = applyVertexSnap(new THREE.MeshLambertMaterial({ map: ground, color: 0xffffff }))
     group.add(regionMesh(region.polygon, material))
     group.add(regionBorder(region.polygon))
   })
 
-  map.walls.forEach((wall) => group.add(wallMeshes(wall, ps1)))
-  map.landmarks.forEach((landmark) => group.add(landingMarker(landmark, ps1)))
+  map.walls.forEach((wall) => group.add(wallMeshes(wall)))
+  map.landmarks.forEach((landmark) => group.add(landingMarker(landmark)))
   return group
 }
 
@@ -60,7 +55,7 @@ function regionBorder(polygon: readonly Point[]): THREE.LineLoop {
 }
 
 /** Un tramo de muro por cada segmento del trazado. */
-function wallMeshes(wall: MapWall, ps1: boolean): THREE.Group {
+function wallMeshes(wall: MapWall): THREE.Group {
   const group = new THREE.Group()
   for (let i = 1; i < wall.path.length; i++) {
     const from = wall.path[i - 1]
@@ -68,19 +63,12 @@ function wallMeshes(wall: MapWall, ps1: boolean): THREE.Group {
     const dx = to.x - from.x
     const dz = to.z - from.z
     const length = Math.hypot(dx, dz)
-    let material: THREE.Material
-    if (ps1) {
-      const stone = pixelTexture(32, 202 + i, paintStone)
-      stone.repeat.set(1, 1)
-      material = applyVertexSnap(new THREE.MeshLambertMaterial({ map: stone }))
-      // La caja usa las mismas UV en cada cara; repetir según el largo mantiene la piedra en escala.
-      const geometry = new THREE.BoxGeometry(WALL_WIDTH, WALL_HEIGHT, length)
-      scaleBoxUvs(geometry, WALL_WIDTH, WALL_HEIGHT, length, 2.2)
-      group.add(placeSegment(new THREE.Mesh(geometry, material), from, dx, dz))
-    } else {
-      material = new THREE.MeshLambertMaterial({ color: 0x6b6157, flatShading: true })
-      group.add(placeSegment(new THREE.Mesh(new THREE.BoxGeometry(WALL_WIDTH, WALL_HEIGHT, length), material), from, dx, dz))
-    }
+    const stone = pixelTexture(32, 202 + i, paintStone)
+    const material = applyVertexSnap(new THREE.MeshLambertMaterial({ map: stone }))
+    // La caja usa las mismas UV en cada cara; escalarlas según el tamaño mantiene la piedra en escala.
+    const geometry = new THREE.BoxGeometry(WALL_WIDTH, WALL_HEIGHT, length)
+    scaleBoxUvs(geometry, WALL_WIDTH, WALL_HEIGHT, length, 2.2)
+    group.add(placeSegment(new THREE.Mesh(geometry, material), from, dx, dz))
   }
   return group
 }
@@ -112,9 +100,9 @@ export function scaleBoxUvs(geometry: THREE.BoxGeometry, width: number, height: 
   uv.needsUpdate = true
 }
 
-function landingMarker(landmark: MapLandmark, ps1: boolean): THREE.Mesh {
+function landingMarker(landmark: MapLandmark): THREE.Mesh {
   const material = new THREE.MeshLambertMaterial({ color: 0xd9643a, flatShading: true })
-  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), ps1 ? applyVertexSnap(material) : material)
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), applyVertexSnap(material))
   marker.position.set(landmark.position.x, LAND_HEIGHT + 0.175, landmark.position.z)
   return marker
 }

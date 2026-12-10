@@ -62,11 +62,6 @@ body,
   background: rgba(232, 226, 208, 0.1);
 }
 
-.hud button.is-active {
-  background: #e8e2d0;
-  color: #0d1b24;
-}
-
 .hud button:focus-visible {
   outline: 2px solid #e0a458;
   outline-offset: -2px;

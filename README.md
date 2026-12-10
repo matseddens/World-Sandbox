@@ -16,7 +16,7 @@ World of Conflict, War of Dots y Dummynation son referencias de género para la 
 
 Desde arriba se ve el mapa global con territorios, fronteras y asentamientos. Al acercarse, la cámara baja y presenta el terreno, los fondos y los edificios en 3D. Los personajes se dibujan como sprites 2D. El mapa y la escena local representan el mismo estado del mundo, así que el zoom conserva la ubicación y los cambios de la partida.
 
-La estética es 3D de baja resolución con texturas pixeladas y personajes en sprites, al estilo PS1. Final Fantasy Tactics es referencia de estilo, no de contenido. Una variante voxel con destrucción se compara en el primer hito.
+La estética es 3D de baja resolución con texturas pixeladas y personajes en sprites, al estilo PS1. Final Fantasy Tactics es referencia de estilo, no de contenido. En el primer hito se comparó con una variante voxel con destrucción y quedó elegido PS1.
 
 En modo storytelling, la escena local reproduce un momento del canon. No simula: pone en escena lo que la simulación ya resolvió.
 
@@ -79,7 +79,7 @@ npm run lint      # Oxlint
 
 | Hito | Entrega | Cómo comprobarlo |
 | --- | --- | --- |
-| 1. Demo visual | Isla, dos costas, muro, una aldea y transición de cámara. Comparación del estilo PS1 con la variante voxel. | Abrir la demo en Pages y pasar del mapa cenital a la aldea con edificios 3D y habitantes en sprites 2D. Elegir estilo mirando las dos variantes. |
+| 1. Demo visual | Isla, dos costas, muro, una aldea y transición de cámara. Estilo PS1, elegido tras compararlo con una variante voxel. | Abrir la demo en Pages y pasar del mapa cenital a la aldea con edificios 3D y habitantes en sprites 2D. |
 | 2. Partida completa | Simulación mensual de las dos comunidades, eventos con elecciones, rasgos, director, caída del muro y guardado | Seguir el crecimiento desde el desembarco hasta el año 50 y recargar para continuar desde el último guardado. |
 | 3. Campaña y sandbox | Disputa territorial, objetivo de campaña y escenarios versionados cargados desde JSON | Jugar una campaña con objetivo e importar una variante de la isla con otro año de caída o condición de contacto. |
 | 4. Motor de storytelling | Corridas en lote, comparador, canon por tramos y escena de un momento canon | Correr 100 historias, elegir un canon en dos tramos y ver en la escena local un momento de ese canon. |
