@@ -1,6 +1,6 @@
 # Backlog inicial
 
-WS-01 y WS-02 están hechas. WS-03 está implementada y falta elegir el estilo mirando las dos variantes. El resto está pendiente. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
+WS-01, WS-02 y WS-03 están hechas; en WS-03 quedó elegido el estilo PS1. El resto está pendiente. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
 
 | ID | Hito | Trabajo | Depende de | Entrega comprobable |
 | --- | --- | --- | --- | --- |
