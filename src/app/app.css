@@ -1,0 +1,26 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #0d1b24;
+  color: #e8e2d0;
+  font-family: system-ui, sans-serif;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app__title {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+  pointer-events: none;
+}

@@ -55,6 +55,19 @@ Cada exportación describe un momento de la partida. Para ponerse al día, el na
 
 Dos barcos llegan a costas opuestas de una isla dividida por un muro. Durante 50 años, cada comunidad crece en su mitad según sus alimentos, población y construcciones, y responde a los acontecimientos que le tocan. Esas respuestas le dan rasgos propios, y cada comunidad tiene un líder con nombre. En el año 50 cae el muro y los rasgos acumulados definen cómo es el contacto. La campaña abre un conflicto. En sandbox se puede cambiar el año de la caída y decidir si el contacto empieza en guerra, en paz o con una tregua.
 
+## Desarrollo
+
+Requiere Node 20.19 o posterior (Vite 8).
+
+```
+npm install
+npm run dev       # servidor de desarrollo en http://localhost:5173/World-Sandbox/
+npm run build     # compilación estática en dist/
+npm run preview   # sirve dist/ en http://localhost:4173/World-Sandbox/
+npm test          # pruebas en Node (Vitest)
+npm run lint      # Oxlint
+```
+
 ## Documentación de implementación
 
 - [Specs](docs/SPECS.md)

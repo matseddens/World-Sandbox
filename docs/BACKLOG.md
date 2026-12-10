@@ -1,6 +1,6 @@
 # Backlog inicial
 
-Todas las tareas están pendientes. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
+WS-01 está hecha; el resto está pendiente. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
 
 | ID | Hito | Trabajo | Depende de | Entrega comprobable |
 | --- | --- | --- | --- | --- |
