@@ -39,7 +39,8 @@ export interface VillageLayout {
 // las paredes miden unas dos personas.
 const HOUSE_SPACING = 0.85
 export const TREE_CLEARANCE = 0.55
-export const PLAZA_RADIUS = 0.36
+/** Radio máximo de la plaza; el borde real es irregular y queda adentro. */
+export const PLAZA_RADIUS = 0.44
 /** Lo que se aparta la puerta de la pared: ahí arranca el camino. */
 const DOOR_STEP = 0.16
 /** Arboledas: grupos de árboles en lugar de árboles sueltos parejos. */
@@ -113,7 +114,8 @@ export function layoutVillage(site: VillageSite, regionPolygon: readonly Point[]
     radius: site.radius * 0.95,
     count: 16,
     minSpacing: 0.2,
-    avoid: houses.map((house) => ({ point: house.position, radius: 0.42 })),
+    // Ni en las casas ni en el pozo del centro de la plaza.
+    avoid: [...houses.map((house) => ({ point: house.position, radius: 0.42 })), { point: site.center, radius: 0.12 }],
   })
 
   return { houses, plaza, trees, walkPoints }

@@ -19,6 +19,8 @@ const CLIMB_COST = 2.5
 /** Pisar un camino que ya existe sale más barato: los caminos se juntan. */
 const SHARED_PATH_COST = 0.35
 const FIELDS = 3
+/** La plaza nunca se achica más que esta parte del radio en ninguna dirección. */
+const PLAZA_MIN_REACH = 0.5
 const FIELD_ATTEMPTS = 200
 
 const DIRECTIONS = [
@@ -49,10 +51,29 @@ export function layoutGroundCover(
   const underHouse = (index: number) => village.houses.some((house) => insideHouse(house, center(index), 0.02))
 
   const { plaza } = village
+  const reach = plazaShape(site)
+  const candidates = new Set<number>()
   for (let index = 0; index < tiles.length; index++) {
     const point = center(index)
-    if (Math.hypot(point.x - plaza.center.x, point.z - plaza.center.z) <= plaza.radius && inside(index) && !underHouse(index)) {
-      tiles[index] = 'plaza'
+    const dx = point.x - plaza.center.x
+    const dz = point.z - plaza.center.z
+    if (Math.hypot(dx, dz) <= plaza.radius * reach(Math.atan2(dz, dx)) && inside(index) && !underHouse(index)) {
+      candidates.add(index)
+    }
+  }
+  // Solo la mancha que toca el centro: la plaza queda de una pieza.
+  const centerTile = tileOf(terrain, plaza.center)
+  const first = centerTile.row * cols + centerTile.col
+  candidates.add(first)
+  const queue = [first]
+  tiles[first] = 'plaza'
+  while (queue.length > 0) {
+    const index = queue.shift()!
+    const col = index % cols
+    for (const next of [index + 1, index - 1, index + cols, index - cols]) {
+      if (!candidates.has(next) || tiles[next] === 'plaza' || Math.abs((next % cols) - col) > 1) continue
+      tiles[next] = 'plaza'
+      queue.push(next)
     }
   }
 
@@ -71,6 +92,19 @@ export function layoutGroundCover(
 
   placeFields(site, village, terrain, tiles, blocked)
   return { tiles }
+}
+
+/**
+ * Borde de la plaza: para cada dirección, qué parte del radio llega a cubrir.
+ * Unas pocas ondas suaves la hacen irregular sin que quede con agujeros.
+ */
+function plazaShape(site: VillageSite): (angle: number) => number {
+  const random = createRandom(deriveSeed(site.seed, `${site.regionId}:${site.id}:plaza`))
+  const waves = [2, 3, 5].map((frequency) => ({ frequency, size: 0.08 + random() * 0.1, phase: random() * Math.PI * 2 }))
+  return (angle) => {
+    const wobble = waves.reduce((sum, wave) => sum + wave.size * Math.cos(wave.frequency * angle + wave.phase), 0)
+    return Math.min(1, Math.max(PLAZA_MIN_REACH, 0.78 + wobble))
+  }
 }
 
 export function coverAt(terrain: StepTerrain, cover: GroundCover, point: Point): Cover {

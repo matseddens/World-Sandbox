@@ -4,7 +4,7 @@ import { PALETTE } from '../art/palette.ts'
 import type { HouseSpec, TreeSpec, VillageLayout } from '../layout/village.ts'
 import { repeatsPerUnit } from '../art/catalog.ts'
 import { withArt } from '../art/loader.ts'
-import { applyVertexSnap, paintLeaves, paintPlanks, paintRoof, pixelTexture } from '../ps1.ts'
+import { applyVertexSnap, paintLeaves, paintPlanks, paintRoof, paintStone, pixelTexture } from '../ps1.ts'
 import { scaleBoxUvs } from '../terrain.ts'
 
 const WALL_REPEATS = repeatsPerUnit(32)
@@ -27,6 +27,41 @@ export function buildPs1Village(layout: VillageLayout, trees: readonly TreeSpec[
     group.add(buildHouse(house, groundAt(house.position), walls[house.variant % VARIANTS], roofs[house.variant % VARIANTS], door))
   }
   group.add(buildTrees(trees, groundAt))
+  group.add(buildWell(layout.plaza.center, groundAt(layout.plaza.center), roofs[0]))
+  return group
+}
+
+/** Pozo de piedra con techito: el punto de reunión en el medio de la plaza. */
+function buildWell(center: Point, ground: number, roof: THREE.Material): THREE.Group {
+  const group = new THREE.Group()
+  group.position.set(center.x, ground, center.z)
+  const stone = withArt(pixelTexture(32, 210, paintStone), 'piedra-muro')
+  const ringGeometry = new THREE.CylinderGeometry(0.06, 0.065, 0.055, 8, 1, true)
+  const ringUv = ringGeometry.attributes.uv
+  // Una vuelta de 2πr en u y el alto en v, a la misma densidad que todo lo demás.
+  for (let i = 0; i < ringUv.count; i++) {
+    ringUv.setXY(i, ringUv.getX(i) * 2 * Math.PI * 0.06 * WALL_REPEATS, ringUv.getY(i) * 0.055 * WALL_REPEATS)
+  }
+  const ring = new THREE.Mesh(ringGeometry, applyVertexSnap(new THREE.MeshLambertMaterial({ map: stone, side: THREE.DoubleSide })))
+  ring.position.y = 0.0275
+  const water = new THREE.Mesh(
+    new THREE.CircleGeometry(0.055, 8).rotateX(-Math.PI / 2),
+    applyVertexSnap(new THREE.MeshLambertMaterial({ color: PALETTE.water })),
+  )
+  water.position.y = 0.035
+  group.add(ring, water)
+
+  const wood = applyVertexSnap(new THREE.MeshLambertMaterial({ color: PALETTE.earth }))
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.15, 0.012), wood)
+    post.position.set(side * 0.058, 0.075, 0)
+    group.add(post)
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.01, 0.01), wood)
+  beam.position.y = 0.13
+  const cover = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.06, 4).rotateY(Math.PI / 4), roof)
+  cover.position.y = 0.18
+  group.add(beam, cover)
   return group
 }
 

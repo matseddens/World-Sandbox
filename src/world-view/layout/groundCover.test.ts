@@ -68,3 +68,36 @@ describe('layoutGroundCover', () => {
     expect(fields.length).toBeGreaterThanOrEqual(6)
   })
 })
+
+describe('plaza', () => {
+  it('tiene borde irregular: no llena el círculo que la contiene', () => {
+    const { village, terrain, cover } = build()
+    let inCircle = 0
+    let plaza = 0
+    cover.tiles.forEach((tile, index) => {
+      const x = terrain.origin.x + ((index % terrain.cols) + 0.5) * terrain.tile
+      const z = terrain.origin.z + (Math.floor(index / terrain.cols) + 0.5) * terrain.tile
+      if (Math.hypot(x - village.plaza.center.x, z - village.plaza.center.z) <= village.plaza.radius) inCircle++
+      if (tile === 'plaza') plaza++
+    })
+    expect(plaza).toBeGreaterThanOrEqual(5)
+    expect(plaza).toBeLessThan(inCircle)
+  })
+
+  it('es una sola mancha de casillas vecinas', () => {
+    const { terrain, cover } = build()
+    const tiles = cover.tiles.map((tile, index) => (tile === 'plaza' ? index : -1)).filter((index) => index >= 0)
+    const seen = new Set([tiles[0]])
+    const queue = [tiles[0]]
+    while (queue.length > 0) {
+      const index = queue.shift()!
+      const c = index % terrain.cols
+      for (const next of [index + 1, index - 1, index + terrain.cols, index - terrain.cols]) {
+        if (seen.has(next) || cover.tiles[next] !== 'plaza' || Math.abs((next % terrain.cols) - c) > 1) continue
+        seen.add(next)
+        queue.push(next)
+      }
+    }
+    expect(seen.size).toBe(tiles.length)
+  })
+})
