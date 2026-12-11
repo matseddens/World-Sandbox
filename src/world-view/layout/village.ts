@@ -23,8 +23,10 @@ export interface VillageLayout {
   walkPoints: Point[]
 }
 
-const HOUSE_SPACING = 0.42
-const TREE_CLEARANCE = 0.3
+// Medidas pensadas contra un personaje de 0,11 de alto: la puerta lo supera y
+// las paredes miden unas dos personas.
+const HOUSE_SPACING = 0.85
+export const TREE_CLEARANCE = 0.55
 
 /**
  * Distribución de una aldea derivada de la semilla y de la región: la misma
@@ -45,10 +47,10 @@ export function layoutVillage(site: VillageSite, regionPolygon: readonly Point[]
     id: `${site.id}-casa-${index}`,
     position,
     rotation: Math.floor(random() * 4) * (Math.PI / 2) + (random() - 0.5) * 0.3,
-    width: 0.22 + random() * 0.08,
-    depth: 0.2 + random() * 0.08,
-    wallHeight: 0.15 + random() * 0.05,
-    roofHeight: 0.1 + random() * 0.05,
+    width: 0.46 + random() * 0.14,
+    depth: 0.4 + random() * 0.12,
+    wallHeight: 0.2 + random() * 0.05,
+    roofHeight: 0.16 + random() * 0.06,
     variant: Math.floor(random() * 3),
   }))
 
@@ -60,7 +62,7 @@ export function layoutVillage(site: VillageSite, regionPolygon: readonly Point[]
     center: site.center,
     radius: site.radius * 2.2,
     count: 40,
-    minSpacing: 0.18,
+    minSpacing: 0.32,
     avoid: [...houseZones, { point: site.center, radius: site.radius * 0.6 }],
   })
 
@@ -70,8 +72,8 @@ export function layoutVillage(site: VillageSite, regionPolygon: readonly Point[]
     center: site.center,
     radius: site.radius * 0.95,
     count: 16,
-    minSpacing: 0.12,
-    avoid: houses.map((house) => ({ point: house.position, radius: 0.2 })),
+    minSpacing: 0.2,
+    avoid: houses.map((house) => ({ point: house.position, radius: 0.42 })),
   })
 
   return { houses, trees, walkPoints }

@@ -7,6 +7,20 @@
 /** Tamaño de un cuadro de personaje en Piskel, en píxeles. */
 export const CHARACTER_FRAME = { width: 32, height: 40 } as const
 
+/** Alto en el mundo de un cuadro de personaje completo. */
+export const CHARACTER_WORLD_HEIGHT = 0.11
+
+/**
+ * Píxeles de dibujo por unidad de mundo. Texturas y sprites comparten esta
+ * densidad, así un píxel del pasto mide lo mismo que uno del aldeano.
+ */
+export const TEXELS_PER_UNIT = CHARACTER_FRAME.height / CHARACTER_WORLD_HEIGHT
+
+/** Cuántas veces se repite por unidad de mundo una textura de cierto lado. */
+export function repeatsPerUnit(textureSize: number): number {
+  return TEXELS_PER_UNIT / textureSize
+}
+
 export const ANIMATIONS = ['quieto-frente', 'quieto-espalda', 'caminar-frente', 'caminar-espalda'] as const
 export type AnimationName = (typeof ANIMATIONS)[number]
 

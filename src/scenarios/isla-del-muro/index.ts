@@ -17,7 +17,7 @@ export const aldeaDeMuestra: VillageSite = {
   name: 'Aldea del oeste',
   regionId: 'oeste',
   center: { x: -6.6, z: 0 },
-  radius: 1.3,
+  radius: 1.4,
   houses: 7,
   villagers: 8,
   seed: 7,

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from '../../contracts/geometry.ts'
 import { createRandom, type Random } from '../../contracts/random.ts'
-import { chooseAnimation, frameCount, type AnimationName } from '../art/catalog.ts'
+import { CHARACTER_WORLD_HEIGHT, chooseAnimation, frameCount, type AnimationName } from '../art/catalog.ts'
 import { artCatalog, loadImage } from '../art/loader.ts'
 import { LAND_HEIGHT } from '../terrain.ts'
 
@@ -10,7 +10,7 @@ import { LAND_HEIGHT } from '../terrain.ts'
  * src/assets/personajes, cada habitante toma uno; si no, se usan los
  * provisorios de 16×24 dibujados por código. Ver docs/RECURSOS.md.
  */
-const SPRITE_HEIGHT = 0.11
+const SPRITE_HEIGHT = CHARACTER_WORLD_HEIGHT
 const FRAME_SECONDS = 0.18
 const PROVISIONAL_W = 16
 const PROVISIONAL_H = 24

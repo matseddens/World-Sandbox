@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import type { Point } from '../contracts/geometry.ts'
 import type { MapLandmark, MapWall, WorldMap } from '../contracts/map.ts'
+import { repeatsPerUnit } from './art/catalog.ts'
 import { withArt } from './art/loader.ts'
 import { applyVertexSnap, paintGround, paintStone, pixelTexture } from './ps1.ts'
 
 export const LAND_HEIGHT = 0.4
 const WALL_HEIGHT = 0.9
 const WALL_WIDTH = 0.25
-const GROUND_TEXELS_PER_UNIT = 2
 
 /** Mar, regiones, bordes, muro y desembarcos dibujados desde el mapa. */
 export function buildTerrain(map: WorldMap): THREE.Group {
@@ -18,7 +18,7 @@ export function buildTerrain(map: WorldMap): THREE.Group {
   group.add(sea)
 
   const ground = withArt(pixelTexture(32, 101, paintGround), 'pasto')
-  ground.repeat.set(GROUND_TEXELS_PER_UNIT, GROUND_TEXELS_PER_UNIT)
+  ground.repeat.set(repeatsPerUnit(32), repeatsPerUnit(32))
 
   map.regions.forEach((region) => {
     const material = applyVertexSnap(new THREE.MeshLambertMaterial({ map: ground, color: 0xffffff }))
@@ -68,7 +68,7 @@ function wallMeshes(wall: MapWall): THREE.Group {
     const material = applyVertexSnap(new THREE.MeshLambertMaterial({ map: stone }))
     // La caja usa las mismas UV en cada cara; escalarlas según el tamaño mantiene la piedra en escala.
     const geometry = new THREE.BoxGeometry(WALL_WIDTH, WALL_HEIGHT, length)
-    scaleBoxUvs(geometry, WALL_WIDTH, WALL_HEIGHT, length, 2.2)
+    scaleBoxUvs(geometry, WALL_WIDTH, WALL_HEIGHT, length, repeatsPerUnit(32))
     group.add(placeSegment(new THREE.Mesh(geometry, material), from, dx, dz))
   }
   return group

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { approachView, cameraPose, clampZoom, LOCAL_RIG, STRATEGIC_RIG, type CameraView } from './camera.ts'
+import { CHARACTER_FRAME, CHARACTER_WORLD_HEIGHT } from './art/catalog.ts'
+import {
+  approachView,
+  cameraPose,
+  clampZoom,
+  LOCAL_RIG,
+  projectedPixels,
+  STRATEGIC_RIG,
+  type CameraView,
+} from './camera.ts'
+import { PS1_LINES } from './ps1.ts'
 
 const focus = { x: 3, z: -2 }
 const pitch = (zoom: number) => {
@@ -59,5 +69,28 @@ describe('approachView', () => {
     }
     expect(view.zoom).toBeCloseTo(1, 3)
     expect(view.focus.x).toBeCloseTo(4, 3)
+  })
+})
+
+describe('escala de los sprites', () => {
+  it('en zoom 1 un personaje en el foco ocupa tantas líneas como píxeles tiene su cuadro', () => {
+    const { position, target } = cameraPose({ focus, zoom: 1 }, 0)
+    const distance = Math.hypot(position.x - target.x, position.y - target.y, position.z - target.z)
+    expect(projectedPixels(CHARACTER_WORLD_HEIGHT, distance, PS1_LINES)).toBeCloseTo(CHARACTER_FRAME.height, 1)
+  })
+
+  it('en zoom 1 la cámara mira con unos 30° de inclinación, como una vista táctica', () => {
+    expect((pitch(1) * 180) / Math.PI).toBeCloseTo(30, 0)
+  })
+
+  it('lejos, el mismo personaje se ve más chico', () => {
+    expect(projectedPixels(CHARACTER_WORLD_HEIGHT, 5, PS1_LINES)).toBeLessThan(CHARACTER_FRAME.height)
+  })
+
+  it('el mapa estratégico sigue entrando entero', () => {
+    // La isla mide 20 de ancho; en zoom 0 tiene que caber con margen a lo ancho de una pantalla 4:3.
+    const distance = Math.hypot(STRATEGIC_RIG.height, STRATEGIC_RIG.distance)
+    const visibleHeight = PS1_LINES / projectedPixels(1, distance, PS1_LINES)
+    expect(visibleHeight * (4 / 3)).toBeGreaterThan(24)
   })
 })

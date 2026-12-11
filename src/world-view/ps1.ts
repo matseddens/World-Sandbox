@@ -36,8 +36,9 @@ export function pixelTexture(size: number, seed: number, paint: Painter): THREE.
   paint(ctx, size, createRandom(seed))
   const texture = new THREE.CanvasTexture(canvas)
   texture.magFilter = THREE.NearestFilter
-  texture.minFilter = THREE.NearestFilter
-  texture.generateMipmaps = false
+  // De cerca, píxeles duros; de lejos, mipmaps para que la textura densa no titile.
+  texture.minFilter = THREE.NearestMipmapLinearFilter
+  texture.generateMipmaps = true
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
   texture.colorSpace = THREE.SRGBColorSpace

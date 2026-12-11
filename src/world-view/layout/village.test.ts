@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon } from '../../contracts/geometry.ts'
 import { loadIslaDelMuroMap, aldeaDeMuestra } from '../../scenarios/isla-del-muro/index.ts'
-import { layoutVillage } from './village.ts'
+import { layoutVillage, TREE_CLEARANCE } from './village.ts'
 
 const map = loadIslaDelMuroMap()
 const region = map.regions.find((r) => r.id === aldeaDeMuestra.regionId)!
@@ -26,7 +26,7 @@ describe('layoutVillage', () => {
     const { houses, trees } = layoutVillage(aldeaDeMuestra, region.polygon)
     for (const tree of trees) {
       for (const house of houses) {
-        expect(Math.hypot(tree.x - house.position.x, tree.z - house.position.z)).toBeGreaterThanOrEqual(0.3)
+        expect(Math.hypot(tree.x - house.position.x, tree.z - house.position.z)).toBeGreaterThanOrEqual(TREE_CLEARANCE)
       }
     }
   })

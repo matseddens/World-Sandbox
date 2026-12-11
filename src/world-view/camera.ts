@@ -1,4 +1,6 @@
 import type { Point } from '../contracts/geometry.ts'
+import { CHARACTER_FRAME, CHARACTER_WORLD_HEIGHT } from './art/catalog.ts'
+import { PS1_LINES } from './ps1.ts'
 
 /**
  * Cámara única para las dos escalas. El zoom va de 0 (mapa estratégico) a 1
@@ -16,9 +18,30 @@ export interface Vector3Like {
   z: number
 }
 
+/**
+ * Campo de visión vertical. Angosto para que la vista local se parezca a una
+ * isométrica: los sprites cambian poco de tamaño entre el frente y el fondo.
+ */
+export const CAMERA_FOV_DEGREES = 25
+
+/** Líneas de pantalla que ocupa un objeto de cierto alto, mirado de frente a cierta distancia. */
+export function projectedPixels(worldHeight: number, distance: number, lines: number, fovDegrees = CAMERA_FOV_DEGREES): number {
+  const visibleHeight = 2 * distance * Math.tan((fovDegrees * Math.PI) / 360)
+  return (worldHeight / visibleHeight) * lines
+}
+
+/** Distancia a la que un objeto de cierto alto ocupa la cantidad de líneas pedida. */
+function distanceForPixels(worldHeight: number, pixels: number, lines: number): number {
+  return (worldHeight * lines) / (pixels * 2 * Math.tan((CAMERA_FOV_DEGREES * Math.PI) / 360))
+}
+
+const LOCAL_PITCH = Math.PI / 6
+// En zoom 1 cada píxel de un personaje cae en un píxel de pantalla, como en FFT.
+const LOCAL_DISTANCE = distanceForPixels(CHARACTER_WORLD_HEIGHT, CHARACTER_FRAME.height, PS1_LINES)
+
 /** Altura sobre el suelo y distancia hacia el sur del punto enfocado. */
-export const STRATEGIC_RIG = { height: 20, distance: 15 }
-export const LOCAL_RIG = { height: 0.9, distance: 1.8 }
+export const STRATEGIC_RIG = { height: 34, distance: 25.5 }
+export const LOCAL_RIG = { height: LOCAL_DISTANCE * Math.sin(LOCAL_PITCH), distance: LOCAL_DISTANCE * Math.cos(LOCAL_PITCH) }
 
 const SMOOTHING_RATE = 6
 

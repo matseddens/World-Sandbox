@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Point } from '../contracts/geometry.ts'
 import type { WorldMap } from '../contracts/map.ts'
 import type { VillageSite } from '../contracts/village.ts'
-import { approachView, cameraPose, clampZoom, type CameraView } from './camera.ts'
+import { approachView, CAMERA_FOV_DEGREES, cameraPose, clampZoom, type CameraView } from './camera.ts'
 import { layoutVillage } from './layout/village.ts'
 import { PS1_LINES } from './ps1.ts'
 import { buildTerrain, LAND_HEIGHT, mapCenter } from './terrain.ts'
@@ -31,7 +31,7 @@ export interface WorldScene {
   goToVillage(): void
 }
 
-const VILLAGE_ZOOM = 0.92
+const VILLAGE_ZOOM = 1
 const DOUBLE_CLICK_ZOOM = 0.85
 const WHEEL_SENSITIVITY = 0.0012
 const DRAG_THRESHOLD_PX = 3
@@ -57,7 +57,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   const fog = new THREE.Fog(background, 100, 200)
   scene.fog = fog
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200)
+  const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEGREES, 1, 0.05, 200)
 
   scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x2a3a44, 1.2))
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.6)
