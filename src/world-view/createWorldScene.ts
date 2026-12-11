@@ -3,6 +3,8 @@ import type { Point } from '../contracts/geometry.ts'
 import type { WorldMap } from '../contracts/map.ts'
 import type { VillageSite } from '../contracts/village.ts'
 import { approachView, CAMERA_FOV_DEGREES, cameraPose, clampZoom, type CameraView } from './camera.ts'
+import { PALETTE } from './art/palette.ts'
+import { coverAt, layoutGroundCover } from './layout/groundCover.ts'
 import { groundOffsetAt, layoutSteps } from './layout/steps.ts'
 import { layoutVillage } from './layout/village.ts'
 import { PS1_LINES } from './ps1.ts'
@@ -61,7 +63,8 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   renderer.domElement.style.touchAction = 'none'
   container.appendChild(renderer.domElement)
 
-  const background = new THREE.Color(0x0d1b24)
+  // Cielo de bruma clara: lo lejano se funde en él, como en las referencias.
+  const background = new THREE.Color(PALETTE.haze)
   const scene = new THREE.Scene()
   scene.background = background
   const fog = new THREE.Fog(background, 100, 200)
@@ -92,10 +95,10 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   }
 
   const terrain = buildTerrain(map)
-  // El suelo del mapa recibe sombras pero no las proyecta: está casi en el mismo
-  // plano que las casillas y se sombrearía a sí mismo en franjas.
+  // El suelo del mapa queda fuera de las sombras: está casi en el mismo plano
+  // que las casillas y dibujaba franjas. Las sombras viven en la parcela.
   terrain.traverse((object) => {
-    if (object instanceof THREE.Mesh) object.userData.receiveOnly = true
+    if (object instanceof THREE.Mesh) object.userData.noShadow = true
   })
   scene.add(terrain)
 
@@ -104,13 +107,16 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   const layout = layoutVillage(village, region.polygon)
   const steps = layoutSteps(village, region.polygon, layout)
   const groundAt = (point: Point) => LAND_HEIGHT + groundOffsetAt(steps, point)
-  scene.add(buildStepGround(steps, region.polygon))
-  scene.add(buildPs1Village(layout, groundAt))
+  const cover = layoutGroundCover(village, region.polygon, layout, steps)
+  // Los árboles no crecen en caminos, plaza ni campos.
+  const trees = layout.trees.filter((tree) => coverAt(steps, cover, tree.position) === 'pasto')
+  scene.add(buildStepGround(steps, cover, region.polygon))
+  scene.add(buildPs1Village(layout, trees, groundAt))
   const villagers = createVillagers(village.villagers, layout.walkPoints, village.seed + 50, groundAt)
   scene.add(villagers.group)
   scene.traverse((object) => {
-    if (!(object instanceof THREE.Mesh) || object.userData.flatShadow) return
-    object.castShadow = !object.userData.receiveOnly
+    if (!(object instanceof THREE.Mesh) || object.userData.flatShadow || object.userData.noShadow) return
+    object.castShadow = true
     object.receiveShadow = true
   })
 
@@ -126,8 +132,8 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     camera.position.set(pose.position.x, pose.position.y, pose.position.z)
     camera.lookAt(pose.target.x, pose.target.y, pose.target.z)
     const distance = camera.position.distanceTo(new THREE.Vector3(pose.target.x, pose.target.y, pose.target.z))
-    fog.near = distance * 2.5
-    fog.far = distance * 6
+    fog.near = distance * 1.2
+    fog.far = distance * 4.5
   }
 
   const raycaster = new THREE.Raycaster()

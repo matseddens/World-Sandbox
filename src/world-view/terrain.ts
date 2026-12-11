@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Point } from '../contracts/geometry.ts'
 import type { MapLandmark, MapWall, WorldMap } from '../contracts/map.ts'
 import { repeatsPerUnit } from './art/catalog.ts'
+import { PALETTE } from './art/palette.ts'
 import { withArt } from './art/loader.ts'
 import { applyVertexSnap, paintGround, paintStone, pixelTexture } from './ps1.ts'
 
@@ -13,7 +14,7 @@ const WALL_WIDTH = 0.25
 export function buildTerrain(map: WorldMap): THREE.Group {
   const group = new THREE.Group()
 
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshLambertMaterial({ color: 0x1f4a5c }))
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshLambertMaterial({ color: PALETTE.water }))
   sea.rotation.x = -Math.PI / 2
   group.add(sea)
 

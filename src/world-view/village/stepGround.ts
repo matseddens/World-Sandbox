@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import { pointInPolygon, type Point } from '../../contracts/geometry.ts'
 import { repeatsPerUnit } from '../art/catalog.ts'
 import { withArt } from '../art/loader.ts'
+import type { Cover, GroundCover } from '../layout/groundCover.ts'
 import { levelAt, STEP_HEIGHT, topShade, type StepTerrain } from '../layout/steps.ts'
-import { applyVertexSnap, paintEarth, paintGround, pixelTexture } from '../ps1.ts'
+import { applyVertexSnap, paintEarth, paintField, paintGround, paintPath, pixelTexture } from '../ps1.ts'
 import { LAND_HEIGHT } from '../terrain.ts'
 
 /** Separación sobre el suelo del mapa para que las casillas de nivel 0 no parpadeen. */
@@ -26,9 +27,10 @@ const NEIGHBORS = [
  * donde la vecina está más baja, una pared de tierra del alto del desnivel.
  * Todo va en una sola malla con dos materiales.
  */
-export function buildStepGround(terrain: StepTerrain, regionPolygon: readonly Point[]): THREE.Mesh {
+export function buildStepGround(terrain: StepTerrain, cover: GroundCover, regionPolygon: readonly Point[]): THREE.Mesh {
   const repeats = repeatsPerUnit(32)
-  const tops = new GeometryBuffer()
+  // Una tanda de caras de arriba por material: pasto, tierra de caminos y plaza, campo.
+  const topsByCover: Record<Cover, GeometryBuffer> = { pasto: new GeometryBuffer(), camino: new GeometryBuffer(), plaza: new GeometryBuffer(), campo: new GeometryBuffer() }
   const sides = new GeometryBuffer()
   const { origin, tile } = terrain
   const heightOf = (level: number) => LAND_HEIGHT + LIFT + level * STEP_HEIGHT
@@ -43,7 +45,7 @@ export function buildStepGround(terrain: StepTerrain, regionPolygon: readonly Po
       const level = levelAt(terrain, col, row)
       const y = heightOf(level)
       // Las UV siguen la posición en el mundo, igual que el suelo del mapa: el pasto empalma.
-      tops.quad(
+      topsByCover[cover.tiles[row * terrain.cols + col]].quad(
         [x0, y, z1],
         [x1, y, z1],
         [x1, y, z0],
@@ -80,24 +82,33 @@ export function buildStepGround(terrain: StepTerrain, regionPolygon: readonly Po
     }
   }
 
+  const paths = topsByCover.camino.merge(topsByCover.plaza)
+  const batches = [topsByCover.pasto, paths, topsByCover.campo, sides]
   const geometry = new THREE.BufferGeometry()
-  const positions = [...tops.positions, ...sides.positions]
-  const normals = [...tops.normals, ...sides.normals]
-  const uvs = [...tops.uvs, ...sides.uvs]
-  const colors = [...tops.colors, ...sides.colors]
+  const positions = batches.flatMap((batch) => batch.positions)
+  const normals = batches.flatMap((batch) => batch.normals)
+  const uvs = batches.flatMap((batch) => batch.uvs)
+  const colors = batches.flatMap((batch) => batch.colors)
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  geometry.addGroup(0, tops.vertexCount, 0)
-  geometry.addGroup(tops.vertexCount, sides.vertexCount, 1)
+  let start = 0
+  batches.forEach((batch, index) => {
+    geometry.addGroup(start, batch.vertexCount, index)
+    start += batch.vertexCount
+  })
 
-  const grass = withArt(pixelTexture(32, 101, paintGround), 'pasto')
-  const earth = withArt(pixelTexture(32, 601, paintEarth), 'tierra')
-  return new THREE.Mesh(geometry, [
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: grass, vertexColors: true })),
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: earth, vertexColors: true })),
-  ])
+  const textures = [
+    withArt(pixelTexture(32, 101, paintGround), 'pasto'),
+    withArt(pixelTexture(32, 701, paintPath), 'camino'),
+    withArt(pixelTexture(32, 801, paintField), 'campo'),
+    withArt(pixelTexture(32, 601, paintEarth), 'tierra'),
+  ]
+  return new THREE.Mesh(
+    geometry,
+    textures.map((map) => applyVertexSnap(new THREE.MeshLambertMaterial({ map, vertexColors: true }))),
+  )
 }
 
 /** Junta cuadriláteros como pares de triángulos sin índice. */
@@ -109,6 +120,15 @@ class GeometryBuffer {
 
   get vertexCount() {
     return this.positions.length / 3
+  }
+
+  merge(other: GeometryBuffer): GeometryBuffer {
+    const merged = new GeometryBuffer()
+    merged.positions = [...this.positions, ...other.positions]
+    merged.normals = [...this.normals, ...other.normals]
+    merged.uvs = [...this.uvs, ...other.uvs]
+    merged.colors = [...this.colors, ...other.colors]
+    return merged
   }
 
   /**

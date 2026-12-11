@@ -64,7 +64,8 @@ export function topShade(terrain: StepTerrain, col: number, row: number): number
   ]) {
     rise = Math.max(rise, levelAt(terrain, col + dc, row + dr) - level)
   }
-  const height = 0.9 + level * 0.065
+  // El nivel 0 queda en 1: empalma sin borde con el suelo del mapa.
+  const height = 1 + level * 0.033
   const occlusion = rise > 0 ? 0.8 - Math.min(rise - 1, 2) * 0.05 : 1
   return height * occlusion
 }
@@ -115,6 +116,17 @@ export function layoutSteps(site: VillageSite, regionPolygon: readonly Point[], 
   // Las casas se apoyan en suelo plano: su huella toma el nivel de su centro.
   // Si toca la huella de una casa anterior, comparte su nivel: quedan terrazas.
   const flattened = new Set<number>()
+  // La plaza queda plana, al nivel de su centro; las casas que la tocan lo comparten.
+  const plazaTile = tileOf(terrain, village.plaza.center)
+  const plazaLevel = levelAt(terrain, plazaTile.col, plazaTile.row)
+  for (let row = 1; row < rows - 1; row++) {
+    for (let col = 1; col < cols - 1; col++) {
+      const point = tileCenter(col, row)
+      if (Math.hypot(point.x - village.plaza.center.x, point.z - village.plaza.center.z) > village.plaza.radius + TILE_SIZE) continue
+      levels[row * cols + col] = plazaLevel
+      flattened.add(row * cols + col)
+    }
+  }
   for (const house of village.houses) {
     const { col, row } = tileOf(terrain, house.position)
     const reach = Math.ceil((Math.max(house.width, house.depth) * 0.6) / TILE_SIZE) + 1

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from '../../contracts/geometry.ts'
-import type { HouseSpec, VillageLayout } from '../layout/village.ts'
+import { PALETTE } from '../art/palette.ts'
+import type { HouseSpec, TreeSpec, VillageLayout } from '../layout/village.ts'
 import { repeatsPerUnit } from '../art/catalog.ts'
 import { withArt } from '../art/loader.ts'
 import { applyVertexSnap, paintLeaves, paintPlanks, paintRoof, pixelTexture } from '../ps1.ts'
@@ -12,7 +13,7 @@ const VARIANTS = 3
 
 /** Aldea en estilo PS1: casas con texturas pixeladas y árboles low-poly. */
 /** groundAt: altura del suelo (y de mundo) en un punto. */
-export function buildPs1Village(layout: VillageLayout, groundAt: (point: Point) => number): THREE.Group {
+export function buildPs1Village(layout: VillageLayout, trees: readonly TreeSpec[], groundAt: (point: Point) => number): THREE.Group {
   const group = new THREE.Group()
   const walls = Array.from({ length: VARIANTS }, (_, v) =>
     applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(32, 300 + v, paintPlanks(v)), `madera-${v + 1}`) })),
@@ -20,12 +21,12 @@ export function buildPs1Village(layout: VillageLayout, groundAt: (point: Point) 
   const roofs = Array.from({ length: VARIANTS }, (_, v) =>
     applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(32, 400 + v, paintRoof(v)), `techo-${v + 1}`), flatShading: true })),
   )
-  const door = applyVertexSnap(new THREE.MeshLambertMaterial({ color: 0x2e2218 }))
+  const door = applyVertexSnap(new THREE.MeshLambertMaterial({ color: PALETTE.ink }))
 
   for (const house of layout.houses) {
     group.add(buildHouse(house, groundAt(house.position), walls[house.variant % VARIANTS], roofs[house.variant % VARIANTS], door))
   }
-  group.add(buildTrees(layout.trees, groundAt))
+  group.add(buildTrees(trees, groundAt))
   return group
 }
 
@@ -61,33 +62,53 @@ function buildHouse(house: HouseSpec, ground: number, wall: THREE.Material, roof
   return group
 }
 
-/** Árboles instanciados: dos llamadas de dibujo para todos. */
-function buildTrees(trees: readonly Point[], groundAt: (point: Point) => number): THREE.Group {
+const LEAF_TONES = [PALETTE.leafDark, PALETTE.leaf, PALETTE.grass]
+
+/**
+ * Árboles instanciados por especie: pinos de cono y árboles de copa redonda.
+ * Cada uno lleva su tamaño y su tono de verde de la paleta.
+ */
+function buildTrees(trees: readonly TreeSpec[], groundAt: (point: Point) => number): THREE.Group {
   const group = new THREE.Group()
-  const trunkGeometry = new THREE.CylinderGeometry(0.012 * TREE_SCALE, 0.018 * TREE_SCALE, 0.06 * TREE_SCALE, 5)
-  const canopyGeometry = new THREE.ConeGeometry(0.07 * TREE_SCALE, 0.2 * TREE_SCALE, 6)
-  const trunks = new THREE.InstancedMesh(
-    trunkGeometry,
-    applyVertexSnap(new THREE.MeshLambertMaterial({ color: 0x5a4030 })),
-    trees.length,
+  const trunkMaterial = applyVertexSnap(new THREE.MeshLambertMaterial({ color: PALETTE.earthDark }))
+  const leafMaterial = applyVertexSnap(
+    new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(16, 500, paintLeaves), 'hojas'), flatShading: true }),
   )
-  const canopies = new THREE.InstancedMesh(
-    canopyGeometry,
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(16, 500, paintLeaves), 'hojas'), flatShading: true })),
-    trees.length,
-  )
+  const species = {
+    pino: {
+      trunk: new THREE.CylinderGeometry(0.012 * TREE_SCALE, 0.018 * TREE_SCALE, 0.06 * TREE_SCALE, 5),
+      trunkHeight: 0.06,
+      canopy: new THREE.ConeGeometry(0.07 * TREE_SCALE, 0.2 * TREE_SCALE, 6),
+      canopyCenter: 0.06 + 0.1,
+    },
+    copa: {
+      trunk: new THREE.CylinderGeometry(0.014 * TREE_SCALE, 0.02 * TREE_SCALE, 0.08 * TREE_SCALE, 5),
+      trunkHeight: 0.08,
+      canopy: new THREE.IcosahedronGeometry(0.075 * TREE_SCALE, 0),
+      canopyCenter: 0.08 + 0.06,
+    },
+  }
   const dummy = new THREE.Object3D()
-  trees.forEach((tree, i) => {
-    const scale = 0.85 + ((i * 37) % 10) / 30
-    dummy.scale.setScalar(scale)
-    const ground = groundAt(tree)
-    dummy.position.set(tree.x, ground + 0.03 * TREE_SCALE * scale, tree.z)
-    dummy.updateMatrix()
-    trunks.setMatrixAt(i, dummy.matrix)
-    dummy.position.set(tree.x, ground + (0.06 + 0.1) * TREE_SCALE * scale, tree.z)
-    dummy.updateMatrix()
-    canopies.setMatrixAt(i, dummy.matrix)
-  })
-  group.add(trunks, canopies)
+  const color = new THREE.Color()
+  for (const [kind, shape] of Object.entries(species) as [TreeSpec['kind'], (typeof species)['pino']][]) {
+    const ofKind = trees.filter((tree) => tree.kind === kind)
+    if (ofKind.length === 0) continue
+    const trunks = new THREE.InstancedMesh(shape.trunk, trunkMaterial, ofKind.length)
+    const canopies = new THREE.InstancedMesh(shape.canopy, leafMaterial, ofKind.length)
+    ofKind.forEach((tree, i) => {
+      const ground = groundAt(tree.position)
+      const turn = (tree.position.x * 13.7 + tree.position.z * 7.3) % (Math.PI * 2)
+      dummy.rotation.set(0, turn, 0)
+      dummy.scale.setScalar(tree.scale)
+      dummy.position.set(tree.position.x, ground + (shape.trunkHeight / 2) * TREE_SCALE * tree.scale, tree.position.z)
+      dummy.updateMatrix()
+      trunks.setMatrixAt(i, dummy.matrix)
+      dummy.position.set(tree.position.x, ground + shape.canopyCenter * TREE_SCALE * tree.scale, tree.position.z)
+      dummy.updateMatrix()
+      canopies.setMatrixAt(i, dummy.matrix)
+      canopies.setColorAt(i, color.setHex(LEAF_TONES[tree.tone % LEAF_TONES.length]))
+    })
+    group.add(trunks, canopies)
+  }
   return group
 }
