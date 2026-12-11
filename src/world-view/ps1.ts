@@ -65,6 +65,18 @@ export const paintGround: Painter = (ctx, size, random) => {
   }
 }
 
+/** Tierra de los desniveles: vetas horizontales con alguna piedra. */
+export const paintEarth: Painter = (ctx, size, random) => {
+  for (let y = 0; y < size; y++) {
+    const band = Math.sin(y * 0.9) * 0.04
+    for (let x = 0; x < size; x++) {
+      const r = random()
+      ctx.fillStyle = r < 0.05 ? shade(0x8a8478, (r - 0.025) * 2) : shade(0x6e5236, band + (r - 0.5) * 0.08)
+      ctx.fillRect(x, y, 1, 1)
+    }
+  }
+}
+
 /** Tablones horizontales para las paredes; la variante cambia el tono. */
 export function paintPlanks(variant: number): Painter {
   const base = [0x9c7a52, 0xb59a70, 0x8a6a4a][variant % 3]

@@ -1,6 +1,6 @@
 # Backlog inicial
 
-WS-01, WS-02 y WS-03 están hechas; en WS-03 quedó elegido el estilo PS1. WS-18 está en curso: el juego ya carga recursos dibujados en Piskel ([Recursos](RECURSOS.md)). El resto está pendiente. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
+WS-01, WS-02 y WS-03 están hechas; en WS-03 quedó elegido el estilo PS1. WS-18 está en curso: el juego ya carga recursos dibujados en Piskel ([Recursos](RECURSOS.md)), dibuja a 480 líneas con sprites a escala 1:1 y la aldea tiene terreno de casillas con escalones. Faltan la cámara que gira, la luz y la paleta. El resto está pendiente. Los IDs de requisito (S) y de decisión (D) apuntan a [Specs](SPECS.md). Empezar por **WS-01**.
 
 | ID | Hito | Trabajo | Depende de | Entrega comprobable |
 | --- | --- | --- | --- | --- |

@@ -41,7 +41,8 @@ Carpeta: `src/assets/texturas/`.
 
 | Archivo | Dónde se usa |
 | --- | --- |
-| `pasto.png` | Suelo de todas las regiones |
+| `pasto.png` | Suelo de todas las regiones y cara de arriba de las casillas |
+| `tierra.png` | Paredes de los escalones del terreno; conviene que tenga vetas horizontales |
 | `piedra-muro.png` | El muro |
 | `madera-1.png`, `madera-2.png`, `madera-3.png` | Paredes de las casas (tres variantes) |
 | `techo-1.png`, `techo-2.png`, `techo-3.png` | Techos (una variante por cada pared) |

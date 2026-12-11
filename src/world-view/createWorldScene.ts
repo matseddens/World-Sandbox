@@ -3,10 +3,12 @@ import type { Point } from '../contracts/geometry.ts'
 import type { WorldMap } from '../contracts/map.ts'
 import type { VillageSite } from '../contracts/village.ts'
 import { approachView, CAMERA_FOV_DEGREES, cameraPose, clampZoom, type CameraView } from './camera.ts'
+import { groundOffsetAt, layoutSteps } from './layout/steps.ts'
 import { layoutVillage } from './layout/village.ts'
 import { PS1_LINES } from './ps1.ts'
 import { buildTerrain, LAND_HEIGHT, mapCenter } from './terrain.ts'
 import { buildPs1Village } from './village/ps1Village.ts'
+import { buildStepGround } from './village/stepGround.ts'
 import { createVillagers } from './village/villagers.ts'
 
 export interface SceneStats {
@@ -69,8 +71,11 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   const region = map.regions.find((r) => r.id === village.regionId)
   if (!region) throw new Error(`La aldea "${village.id}" apunta a la región "${village.regionId}", que no existe.`)
   const layout = layoutVillage(village, region.polygon)
-  scene.add(buildPs1Village(layout))
-  const villagers = createVillagers(village.villagers, layout.walkPoints, village.seed + 50)
+  const steps = layoutSteps(village, region.polygon, layout)
+  const groundAt = (point: Point) => LAND_HEIGHT + groundOffsetAt(steps, point)
+  scene.add(buildStepGround(steps, region.polygon))
+  scene.add(buildPs1Village(layout, groundAt))
+  const villagers = createVillagers(village.villagers, layout.walkPoints, village.seed + 50, groundAt)
   scene.add(villagers.group)
 
   // --- Cámara -------------------------------------------------------------
@@ -78,8 +83,10 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   let view: CameraView = options.initialView ?? { focus: center, zoom: 0 }
   let target: CameraView = { focus: { ...view.focus }, zoom: view.zoom }
 
+  // La cámara sigue la altura del suelo con suavizado, para no saltar en cada escalón.
+  let cameraGround = groundAt(view.focus)
   const applyCamera = () => {
-    const pose = cameraPose(view, LAND_HEIGHT)
+    const pose = cameraPose(view, cameraGround)
     camera.position.set(pose.position.x, pose.position.y, pose.position.z)
     camera.lookAt(pose.target.x, pose.target.y, pose.target.z)
     const distance = camera.position.distanceTo(new THREE.Vector3(pose.target.x, pose.target.y, pose.target.z))
@@ -171,6 +178,8 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     const dt = Math.min(clock.getDelta(), 0.1)
     const started = performance.now()
     if (!drag) view = approachView(view, target, dt)
+    cameraGround += (groundAt(view.focus) - cameraGround) * (1 - Math.exp(-4 * dt))
+    groundPlane.constant = -cameraGround
     applyCamera()
     villagers.update(dt)
     renderer.render(scene, camera)

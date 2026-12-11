@@ -4,14 +4,15 @@ import type { HouseSpec, VillageLayout } from '../layout/village.ts'
 import { repeatsPerUnit } from '../art/catalog.ts'
 import { withArt } from '../art/loader.ts'
 import { applyVertexSnap, paintLeaves, paintPlanks, paintRoof, pixelTexture } from '../ps1.ts'
-import { LAND_HEIGHT, scaleBoxUvs } from '../terrain.ts'
+import { scaleBoxUvs } from '../terrain.ts'
 
 const WALL_REPEATS = repeatsPerUnit(32)
 const TREE_SCALE = 2.2
 const VARIANTS = 3
 
 /** Aldea en estilo PS1: casas con texturas pixeladas y árboles low-poly. */
-export function buildPs1Village(layout: VillageLayout): THREE.Group {
+/** groundAt: altura del suelo (y de mundo) en un punto. */
+export function buildPs1Village(layout: VillageLayout, groundAt: (point: Point) => number): THREE.Group {
   const group = new THREE.Group()
   const walls = Array.from({ length: VARIANTS }, (_, v) =>
     applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(32, 300 + v, paintPlanks(v)), `madera-${v + 1}`) })),
@@ -22,15 +23,15 @@ export function buildPs1Village(layout: VillageLayout): THREE.Group {
   const door = applyVertexSnap(new THREE.MeshLambertMaterial({ color: 0x2e2218 }))
 
   for (const house of layout.houses) {
-    group.add(buildHouse(house, walls[house.variant % VARIANTS], roofs[house.variant % VARIANTS], door))
+    group.add(buildHouse(house, groundAt(house.position), walls[house.variant % VARIANTS], roofs[house.variant % VARIANTS], door))
   }
-  group.add(buildTrees(layout.trees))
+  group.add(buildTrees(layout.trees, groundAt))
   return group
 }
 
-function buildHouse(house: HouseSpec, wall: THREE.Material, roof: THREE.Material, door: THREE.Material): THREE.Group {
+function buildHouse(house: HouseSpec, ground: number, wall: THREE.Material, roof: THREE.Material, door: THREE.Material): THREE.Group {
   const group = new THREE.Group()
-  group.position.set(house.position.x, LAND_HEIGHT, house.position.z)
+  group.position.set(house.position.x, ground, house.position.z)
   group.rotation.y = house.rotation
 
   const bodyGeometry = new THREE.BoxGeometry(house.width, house.wallHeight, house.depth)
@@ -61,7 +62,7 @@ function buildHouse(house: HouseSpec, wall: THREE.Material, roof: THREE.Material
 }
 
 /** Árboles instanciados: dos llamadas de dibujo para todos. */
-function buildTrees(trees: readonly Point[]): THREE.Group {
+function buildTrees(trees: readonly Point[], groundAt: (point: Point) => number): THREE.Group {
   const group = new THREE.Group()
   const trunkGeometry = new THREE.CylinderGeometry(0.012 * TREE_SCALE, 0.018 * TREE_SCALE, 0.06 * TREE_SCALE, 5)
   const canopyGeometry = new THREE.ConeGeometry(0.07 * TREE_SCALE, 0.2 * TREE_SCALE, 6)
@@ -79,10 +80,11 @@ function buildTrees(trees: readonly Point[]): THREE.Group {
   trees.forEach((tree, i) => {
     const scale = 0.85 + ((i * 37) % 10) / 30
     dummy.scale.setScalar(scale)
-    dummy.position.set(tree.x, LAND_HEIGHT + 0.03 * TREE_SCALE * scale, tree.z)
+    const ground = groundAt(tree)
+    dummy.position.set(tree.x, ground + 0.03 * TREE_SCALE * scale, tree.z)
     dummy.updateMatrix()
     trunks.setMatrixAt(i, dummy.matrix)
-    dummy.position.set(tree.x, LAND_HEIGHT + (0.06 + 0.1) * TREE_SCALE * scale, tree.z)
+    dummy.position.set(tree.x, ground + (0.06 + 0.1) * TREE_SCALE * scale, tree.z)
     dummy.updateMatrix()
     canopies.setMatrixAt(i, dummy.matrix)
   })

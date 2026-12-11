@@ -3,7 +3,6 @@ import type { Point } from '../../contracts/geometry.ts'
 import { createRandom, type Random } from '../../contracts/random.ts'
 import { CHARACTER_WORLD_HEIGHT, chooseAnimation, frameCount, type AnimationName } from '../art/catalog.ts'
 import { artCatalog, loadImage } from '../art/loader.ts'
-import { LAND_HEIGHT } from '../terrain.ts'
 
 /**
  * Habitantes de la aldea como sprites. Si hay personajes dibujados en
@@ -50,7 +49,12 @@ export interface Villagers {
   dispose(): void
 }
 
-export function createVillagers(count: number, walkPoints: readonly Point[], seed: number): Villagers {
+export function createVillagers(
+  count: number,
+  walkPoints: readonly Point[],
+  seed: number,
+  groundAt: (point: Point) => number,
+): Villagers {
   const group = new THREE.Group()
   const random = createRandom(seed)
   const walkers: Walker[] = []
@@ -61,7 +65,7 @@ export function createVillagers(count: number, walkPoints: readonly Point[], see
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ alphaTest: 0.5 }))
     sprite.center.set(0.5, 0)
     const route = Array.from({ length: 4 }, () => walkPoints[Math.floor(random() * walkPoints.length)])
-    sprite.position.set(route[0].x, LAND_HEIGHT, route[0].z)
+    sprite.position.set(route[0].x, groundAt(route[0]), route[0].z)
     group.add(sprite)
     const walker: Walker = {
       sprite,
@@ -96,7 +100,7 @@ export function createVillagers(count: number, walkPoints: readonly Point[], see
   return {
     group,
     update(deltaSeconds) {
-      for (const walker of walkers) updateWalker(walker, deltaSeconds)
+      for (const walker of walkers) updateWalker(walker, deltaSeconds, groundAt)
     },
     dispose() {
       disposed = true
@@ -108,7 +112,7 @@ export function createVillagers(count: number, walkPoints: readonly Point[], see
   }
 }
 
-function updateWalker(walker: Walker, dt: number) {
+function updateWalker(walker: Walker, dt: number, groundAt: (point: Point) => number) {
   const { sprite } = walker
   let moving = false
   if (walker.waiting > 0) {
@@ -120,13 +124,15 @@ function updateWalker(walker: Walker, dt: number) {
     const distance = Math.hypot(dx, dz)
     const step = walker.speed * dt
     if (distance <= step) {
-      sprite.position.set(target.x, LAND_HEIGHT, target.z)
+      sprite.position.set(target.x, groundAt(target), target.z)
       walker.leg = (walker.leg + 1) % walker.route.length
       walker.waiting = walker.pause
     } else {
       moving = true
       sprite.position.x += (dx / distance) * step
       sprite.position.z += (dz / distance) * step
+      // Sube o baja de escalón al pisar otra casilla.
+      sprite.position.y = groundAt({ x: sprite.position.x, z: sprite.position.z })
       // La cámara mira hacia el norte: ir hacia +z es venir hacia ella.
       walker.towardCamera = dz > 0
       walker.facingRight = dx > 0
