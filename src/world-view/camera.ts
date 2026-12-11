@@ -10,7 +10,14 @@ import { PS1_LINES } from './ps1.ts'
 export interface CameraView {
   focus: Point
   zoom: number
+  /**
+   * Giro alrededor del foco, en radianes. 0: la cámara mira al norte desde el
+   * sur. Gira de a cuartos de vuelta, como en un juego táctico.
+   */
+  heading?: number
 }
+
+export const QUARTER_TURN = Math.PI / 2
 
 export interface Vector3Like {
   x: number
@@ -59,8 +66,13 @@ export function cameraPose(view: CameraView, groundHeight: number): { position: 
   const height = geometricLerp(STRATEGIC_RIG.height, LOCAL_RIG.height, t)
   const distance = geometricLerp(STRATEGIC_RIG.distance, LOCAL_RIG.distance, t)
   const targetHeight = groundHeight * t
+  const heading = view.heading ?? 0
   return {
-    position: { x: view.focus.x, y: targetHeight + height, z: view.focus.z + distance },
+    position: {
+      x: view.focus.x + Math.sin(heading) * distance,
+      y: targetHeight + height,
+      z: view.focus.z + Math.cos(heading) * distance,
+    },
     target: { x: view.focus.x, y: targetHeight, z: view.focus.z },
   }
 }
@@ -74,5 +86,16 @@ export function approachView(current: CameraView, target: CameraView, deltaSecon
       z: current.focus.z + (target.focus.z - current.focus.z) * k,
     },
     zoom: current.zoom + (target.zoom - current.zoom) * k,
+    heading: (current.heading ?? 0) + ((target.heading ?? 0) - (current.heading ?? 0)) * k,
   }
+}
+
+/**
+ * Cómo se ve en pantalla un movimiento sobre el plano: si va hacia la derecha
+ * y si viene hacia la cámara. Sirve para elegir y espejar el sprite.
+ */
+export function screenDirection(heading: number, move: Point): { right: boolean; towardCamera: boolean } {
+  const right = move.x * Math.cos(heading) - move.z * Math.sin(heading)
+  const toward = move.x * Math.sin(heading) + move.z * Math.cos(heading)
+  return { right: right > 1e-9, towardCamera: toward > 1e-9 }
 }

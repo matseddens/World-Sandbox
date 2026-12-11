@@ -4,7 +4,7 @@ import type { VillageSite } from '../contracts/village.ts'
 import type { CameraView } from './camera.ts'
 import { createWorldScene, type SceneStats, type WorldScene } from './createWorldScene.ts'
 
-export type WorldControls = Pick<WorldScene, 'goToMap' | 'goToVillage'>
+export type WorldControls = Pick<WorldScene, 'goToMap' | 'goToVillage' | 'rotate'>
 
 interface WorldCanvasProps {
   map: WorldMap

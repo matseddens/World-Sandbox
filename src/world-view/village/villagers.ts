@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { screenDirection } from '../camera.ts'
 import type { Point } from '../../contracts/geometry.ts'
 import { createRandom, type Random } from '../../contracts/random.ts'
 import { CHARACTER_WORLD_HEIGHT, chooseAnimation, frameCount, type AnimationName } from '../art/catalog.ts'
@@ -48,7 +49,8 @@ interface Walker {
 
 export interface Villagers {
   group: THREE.Group
-  update(deltaSeconds: number): void
+  /** heading: giro de la cámara, para elegir el sprite según cómo se ve el movimiento. */
+  update(deltaSeconds: number, heading: number): void
   dispose(): void
 }
 
@@ -109,8 +111,8 @@ export function createVillagers(
 
   return {
     group,
-    update(deltaSeconds) {
-      for (const walker of walkers) updateWalker(walker, deltaSeconds, groundAt)
+    update(deltaSeconds, heading) {
+      for (const walker of walkers) updateWalker(walker, deltaSeconds, heading, groundAt)
     },
     dispose() {
       disposed = true
@@ -124,7 +126,7 @@ export function createVillagers(
   }
 }
 
-function updateWalker(walker: Walker, dt: number, groundAt: (point: Point) => number) {
+function updateWalker(walker: Walker, dt: number, heading: number, groundAt: (point: Point) => number) {
   const { sprite } = walker
   let moving = false
   if (walker.waiting > 0) {
@@ -145,9 +147,10 @@ function updateWalker(walker: Walker, dt: number, groundAt: (point: Point) => nu
       sprite.position.z += (dz / distance) * step
       // Sube o baja de escalón al pisar otra casilla.
       sprite.position.y = groundAt({ x: sprite.position.x, z: sprite.position.z })
-      // La cámara mira hacia el norte: ir hacia +z es venir hacia ella.
-      walker.towardCamera = dz > 0
-      walker.facingRight = dx > 0
+      // Frente o espalda y espejo según cómo lo ve la cámara, que puede estar girada.
+      const seen = screenDirection(heading, { x: dx, z: dz })
+      walker.towardCamera = seen.towardCamera
+      walker.facingRight = seen.right
     }
   }
 

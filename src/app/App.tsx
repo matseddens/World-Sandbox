@@ -21,6 +21,14 @@ export function App() {
           <button onClick={() => controls?.goToMap()}>Ver mapa</button>
           <button onClick={() => controls?.goToVillage()}>Ir a la aldea</button>
         </div>
+        <div className="hud__group">
+          <button onClick={() => controls?.rotate(-1)} title="Girar a la izquierda (Q)" aria-label="Girar la vista a la izquierda">
+            ⟲
+          </button>
+          <button onClick={() => controls?.rotate(1)} title="Girar a la derecha (E)" aria-label="Girar la vista a la derecha">
+            ⟳
+          </button>
+        </div>
       </nav>
 
       {stats && (
@@ -31,7 +39,7 @@ export function App() {
         </aside>
       )}
 
-      <p className="help">Rueda: acercar o alejar · Arrastrar: mover · Doble clic: enfocar</p>
+      <p className="help">Rueda: acercar o alejar · Arrastrar: mover · Doble clic: enfocar · Q / E: girar</p>
     </main>
   )
 }

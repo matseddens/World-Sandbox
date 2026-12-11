@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Point } from '../contracts/geometry.ts'
 import type { WorldMap } from '../contracts/map.ts'
 import type { VillageSite } from '../contracts/village.ts'
-import { approachView, CAMERA_FOV_DEGREES, cameraPose, clampZoom, type CameraView } from './camera.ts'
+import { approachView, CAMERA_FOV_DEGREES, cameraPose, clampZoom, QUARTER_TURN, type CameraView } from './camera.ts'
 import { PALETTE } from './art/palette.ts'
 import { coverAt, layoutGroundCover } from './layout/groundCover.ts'
 import { groundOffsetAt, layoutSteps } from './layout/steps.ts'
@@ -33,6 +33,8 @@ export interface WorldScene {
   getView(): CameraView
   goToMap(): void
   goToVillage(): void
+  /** Gira la vista un cuarto de vuelta: 1 en sentido horario, -1 al revés. */
+  rotate(direction: 1 | -1): void
 }
 
 const VILLAGE_ZOOM = 1
@@ -123,7 +125,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   // --- Cámara -------------------------------------------------------------
   const center = mapCenter(map)
   let view: CameraView = options.initialView ?? { focus: center, zoom: 0 }
-  let target: CameraView = { focus: { ...view.focus }, zoom: view.zoom }
+  let target: CameraView = { focus: { ...view.focus }, zoom: view.zoom, heading: view.heading ?? 0 }
 
   // La cámara sigue la altura del suelo con suavizado, para no saltar en cada escalón.
   let cameraGround = groundAt(view.focus)
@@ -188,8 +190,22 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   const onDoubleClick = (event: MouseEvent) => {
     const point = groundPointAt(event.clientX, event.clientY)
     if (!point) return
-    target = { focus: clampFocus(point), zoom: Math.max(target.zoom, DOUBLE_CLICK_ZOOM) }
+    target = { ...target, focus: clampFocus(point), zoom: Math.max(target.zoom, DOUBLE_CLICK_ZOOM) }
   }
+
+  const rotate = (direction: 1 | -1) => {
+    // El objetivo queda siempre en un múltiplo exacto de cuarto de vuelta.
+    const current = Math.round((target.heading ?? 0) / QUARTER_TURN)
+    target = { ...target, heading: (current + direction) * QUARTER_TURN }
+  }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const key = event.key.toLowerCase()
+    if (key === 'q') rotate(-1)
+    else if (key === 'e') rotate(1)
+  }
+  window.addEventListener('keydown', onKeyDown)
 
   const canvas = renderer.domElement
   canvas.addEventListener('wheel', onWheel, { passive: false })
@@ -224,7 +240,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     groundPlane.constant = -cameraGround
     applyCamera()
     placeSun(view.focus, cameraGround)
-    villagers.update(dt)
+    villagers.update(dt, view.heading ?? 0)
     renderer.render(scene, camera)
     statsWindow.cpuMs += performance.now() - started
     statsWindow.frames++
@@ -243,17 +259,19 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   })
 
   return {
-    getView: () => ({ focus: { ...view.focus }, zoom: view.zoom }),
+    getView: () => ({ focus: { ...view.focus }, zoom: view.zoom, heading: view.heading }),
     goToMap() {
-      target = { focus: { ...center }, zoom: 0 }
+      target = { ...target, focus: { ...center }, zoom: 0 }
     },
     goToVillage() {
-      target = { focus: { ...village.center }, zoom: VILLAGE_ZOOM }
+      target = { ...target, focus: { ...village.center }, zoom: VILLAGE_ZOOM }
     },
+    rotate,
     dispose() {
       renderer.setAnimationLoop(null)
       villagers.dispose()
       observer.disconnect()
+      window.removeEventListener('keydown', onKeyDown)
       canvas.removeEventListener('wheel', onWheel)
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointermove', onPointerMove)
