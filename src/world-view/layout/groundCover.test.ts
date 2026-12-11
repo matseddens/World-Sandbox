@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aldeaDeMuestra, loadIslaDelMuroMap } from '../../scenarios/isla-del-muro/index.ts'
-import { coverAt, layoutGroundCover } from './groundCover.ts'
+import { coverAt, layoutGroundCover, LINK_DIRECTIONS } from './groundCover.ts'
 import { layoutSteps, tileOf } from './steps.ts'
 import { doorOf, insideHouse, layoutVillage } from './village.ts'
 
@@ -99,5 +99,39 @@ describe('plaza', () => {
       }
     }
     expect(seen.size).toBe(tiles.length)
+  })
+})
+
+describe('enlaces de camino', () => {
+  it('cada casilla de camino sigue hacia algún lado', () => {
+    const { cover } = build()
+    cover.tiles.forEach((tile, index) => {
+      if (tile === 'camino') expect(cover.links[index]).toBeGreaterThan(0)
+    })
+  })
+
+  it('los enlaces entre casillas de camino van en los dos sentidos', () => {
+    const { terrain, cover } = build()
+    cover.tiles.forEach((tile, index) => {
+      if (tile !== 'camino') return
+      LINK_DIRECTIONS.forEach(({ dc, dr, bit, opposite }) => {
+        const next = index + dr * terrain.cols + dc
+        if (!(cover.links[index] & bit) || cover.tiles[next] !== 'camino') return
+        expect(cover.links[next] & opposite).toBeTruthy()
+      })
+    })
+  })
+
+  it('la casilla frente a cada puerta se enlaza hacia la casa', () => {
+    const { village, terrain, cover } = build()
+    for (const house of village.houses) {
+      const door = doorOf(house)
+      const { col, row } = tileOf(terrain, door)
+      const index = row * terrain.cols + col
+      if (cover.tiles[index] !== 'camino') continue
+      const toHouse = { x: house.position.x - door.x, z: house.position.z - door.z }
+      const link = LINK_DIRECTIONS.find(({ dc, dr }) => dc * toHouse.x + dr * toHouse.z > 0 && (dc !== 0) === Math.abs(toHouse.x) > Math.abs(toHouse.z))!
+      expect(cover.links[index] & link.bit).toBeTruthy()
+    }
   })
 })

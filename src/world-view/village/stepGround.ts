@@ -11,6 +11,15 @@ import { LAND_HEIGHT } from '../terrain.ts'
 const LIFT = 0.003
 
 const WALL_FOOT = 0.62
+/** Ancho de la franja: entre una y una persona y media. */
+const PATH_WIDTH_MIN = 0.075
+const PATH_WIDTH_RANGE = 0.04
+
+/** Ancho de la franja en una casilla, fijo para cada casilla. */
+function pathWidth(index: number): number {
+  const hash = Math.sin(index * 12.9898) * 43758.5453
+  return PATH_WIDTH_MIN + (hash - Math.floor(hash)) * PATH_WIDTH_RANGE
+}
 const WALL_TOP = 0.92
 
 const uniformShade = (shade: number): [number, number, number, number] => [shade, shade, shade, shade]
@@ -45,15 +54,42 @@ export function buildStepGround(terrain: StepTerrain, cover: GroundCover, region
       const level = levelAt(terrain, col, row)
       const y = heightOf(level)
       // Las UV siguen la posición en el mundo, igual que el suelo del mapa: el pasto empalma.
-      topsByCover[cover.tiles[row * terrain.cols + col]].quad(
-        [x0, y, z1],
-        [x1, y, z1],
-        [x1, y, z0],
-        [x0, y, z0],
-        [0, 1, 0],
-        [x0 * repeats, -z1 * repeats, x1 * repeats, -z0 * repeats],
-        uniformShade(topShade(terrain, col, row)),
-      )
+      const index = row * terrain.cols + col
+      const kind = cover.tiles[index]
+      const shade = uniformShade(topShade(terrain, col, row))
+      const flat = (buffer: GeometryBuffer, ax: number, az: number, bx: number, bz: number) =>
+        buffer.quad(
+          [ax, y, bz],
+          [bx, y, bz],
+          [bx, y, az],
+          [ax, y, az],
+          [0, 1, 0],
+          [ax * repeats, -bz * repeats, bx * repeats, -az * repeats],
+          shade,
+        )
+      if (kind !== 'camino' && cover.links[index] === 0) {
+        flat(topsByCover[kind], x0, z0, x1, z1)
+      } else {
+        // Casilla de camino: se parte en 3 × 3 sin superponer nada (superpuesto,
+        // el temblor de vértices hacía titilar la franja). El centro y los
+        // brazos hacia donde sigue el camino son tierra; el resto, pasto. Cada
+        // casilla tiene su ancho: en el empalme queda un borde irregular.
+        const half = pathWidth(index) / 2
+        const xs = [x0, x0 + tile / 2 - half, x0 + tile / 2 + half, x1]
+        const zs = [z0, z0 + tile / 2 - half, z0 + tile / 2 + half, z1]
+        const linked = (bit: number) => (cover.links[index] & bit) !== 0
+        for (let j = 0; j < 3; j++) {
+          for (let i = 0; i < 3; i++) {
+            const dirt =
+              (i === 1 && j === 1) ||
+              (i === 2 && j === 1 && linked(1)) ||
+              (i === 0 && j === 1 && linked(2)) ||
+              (i === 1 && j === 2 && linked(4)) ||
+              (i === 1 && j === 0 && linked(8))
+            flat(dirt ? topsByCover.camino : topsByCover.pasto, xs[i], zs[j], xs[i + 1], zs[j + 1])
+          }
+        }
+      }
 
       for (const { dc, dr } of NEIGHBORS) {
         const neighbor = levelAt(terrain, col + dc, row + dr)

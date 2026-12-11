@@ -10,7 +10,21 @@ export type Cover = 'pasto' | 'camino' | 'plaza' | 'campo'
 export interface GroundCover {
   /** Una entrada por casilla, en el mismo orden que los niveles del terreno. */
   tiles: Cover[]
+  /**
+   * Por casilla, hacia qué lados sigue la franja de tierra: suma de los bits de
+   * LINK_DIRECTIONS. Lo usan las casillas de camino y las de las casas, donde
+   * el camino llega a la puerta. Sirve para dibujar caminos angostos.
+   */
+  links: number[]
 }
+
+/** Los cuatro lados de una casilla, con su bit de enlace y el del lado opuesto. */
+export const LINK_DIRECTIONS = [
+  { dc: 1, dr: 0, bit: 1, opposite: 2 },
+  { dc: -1, dr: 0, bit: 2, opposite: 1 },
+  { dc: 0, dr: 1, bit: 4, opposite: 8 },
+  { dc: 0, dr: -1, bit: 8, opposite: 4 },
+] as const
 
 /** Costo de pisar una casilla nueva, de doblar y de cambiar de nivel. */
 const STEP_COST = 1
@@ -84,14 +98,36 @@ export function layoutGroundCover(
   const houses = [...village.houses].sort(
     (a, b) => Math.hypot(a.position.x - plaza.center.x, a.position.z - plaza.center.z) - Math.hypot(b.position.x - plaza.center.x, b.position.z - plaza.center.z),
   )
+  const links: number[] = Array.from({ length: cols * rows }, () => 0)
+  const link = (from: number, to: number) => {
+    const direction = LINK_DIRECTIONS.find(({ dc, dr }) => from + dr * cols + dc === to && Math.abs((to % cols) - (from % cols)) <= 1)
+    if (!direction) return
+    if (tiles[from] === 'camino') links[from] |= direction.bit
+    if (tiles[to] === 'camino') links[to] |= direction.opposite
+  }
   for (const house of houses) {
-    const { col, row } = tileOf(terrain, doorOf(house))
+    const door = doorOf(house)
+    const { col, row } = tileOf(terrain, door)
     const path = cheapestPath(terrain, tiles, blocked, row * cols + col)
     for (const index of path) if (tiles[index] === 'pasto') tiles[index] = 'camino'
+    for (let i = 1; i < path.length; i++) link(path[i - 1], path[i])
+    // La franja llega hasta la puerta: un enlace hacia la casa.
+    const start = path[0]
+    if (start !== undefined && tiles[start] === 'camino') {
+      const toHouse = { x: house.position.x - door.x, z: house.position.z - door.z }
+      const alongX = Math.abs(toHouse.x) > Math.abs(toHouse.z)
+      const direction = LINK_DIRECTIONS.find(({ dc, dr }) => (dc !== 0) === alongX && dc * toHouse.x + dr * toHouse.z > 0)
+      if (direction) {
+        links[start] |= direction.bit
+        // La casilla de la casa también lleva el tramo, para que la tierra llegue
+        // hasta la pared (el resto de esa casilla queda debajo de la casa).
+        links[start + direction.dr * cols + direction.dc] |= direction.opposite
+      }
+    }
   }
 
   placeFields(site, village, terrain, tiles, blocked)
-  return { tiles }
+  return { tiles, links }
 }
 
 /**
