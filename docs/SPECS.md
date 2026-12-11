@@ -22,7 +22,7 @@ Juego de navegador para un jugador y motor sandbox de storytelling. Campaña, st
 
 ## Primer ciclo jugable
 
-Un paso equivale a un mes y "avanzar un año" son doce pasos. Antes de la apertura, la facción prioriza alimento o construcción y responde los eventos que el director le presenta. Después, puede ordenar la disputa de regiones adyacentes. Para la primera campaña, el objetivo propuesto es controlar la aldea rival. La facción rival decide con su política, según sus rasgos. Las fórmulas de crecimiento, el resultado de disputas y los valores iniciales se ajustarán al implementar el segundo hito.
+Un paso equivale a un mes y "avanzar un año" son doce pasos. Antes de la apertura, la facción prioriza alimento o construcción y responde los eventos que el director le presenta. Después, puede ordenar la disputa de regiones adyacentes. Para la primera campaña, el objetivo propuesto es controlar la aldea rival. La facción rival decide con su política, según sus rasgos. Las fórmulas de crecimiento, el resultado de disputas y los valores iniciales se ajustarán al implementar el segundo hito. Desde WS-05, las reglas del paso mensual viven en el escenario (`rules` en `scenario.json`): producción según la cosecha de cada mes, consumo, nacimientos y muertes, y construcción de casas cuando falta vivienda y hay reserva.
 
 La importación JSON es la primera herramienta de edición. El editor gráfico, la batalla táctica en la escena local, la conexión en vivo con el narrador, el multijugador y la versión descargable quedan para una etapa posterior.
 

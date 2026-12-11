@@ -1,13 +1,17 @@
 import { useCallback, useState } from 'react'
-import { aldeaDeMuestra, loadIslaDelMuroMap } from '../scenarios/isla-del-muro/index.ts'
+import { aldeaDeMuestra, loadIslaDelMuroScenario } from '../scenarios/isla-del-muro/index.ts'
 import type { SceneStats } from '../world-view/createWorldScene.ts'
 import { WorldCanvas, type WorldControls } from '../world-view/WorldCanvas.tsx'
+import { TimePanel } from './TimePanel.tsx'
+import { useSimulation } from './useSimulation.ts'
 
-const map = loadIslaDelMuroMap()
+const scenario = loadIslaDelMuroScenario()
+const map = scenario.map
 
 export function App() {
   const [controls, setControls] = useState<WorldControls | null>(null)
   const [stats, setStats] = useState<SceneStats | null>(null)
+  const simulation = useSimulation()
   const onReady = useCallback((next: WorldControls | null) => setControls(next), [])
 
   return (
@@ -30,6 +34,8 @@ export function App() {
           </button>
         </div>
       </nav>
+
+      <TimePanel scenario={scenario} simulation={simulation} />
 
       {stats && (
         <aside className="stats" aria-label="Medición">

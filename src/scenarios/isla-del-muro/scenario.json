@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "isla-del-muro",
+  "name": "La isla del muro",
+  "factions": [
+    {
+      "id": "oeste",
+      "name": "Comunidad del oeste",
+      "landingId": "desembarco-oeste",
+      "color": "#c9733f",
+      "start": { "population": 30, "food": 90, "houses": 4 }
+    },
+    {
+      "id": "este",
+      "name": "Comunidad del este",
+      "landingId": "desembarco-este",
+      "color": "#4f78a8",
+      "start": { "population": 30, "food": 90, "houses": 4 }
+    }
+  ],
+  "rules": {
+    "foodPerPerson": 1,
+    "foodPerWorker": 1.12,
+    "harvest": [0.4, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.5, 1.3, 1.1, 0.9, 0.8],
+    "harvestNoise": 0.15,
+    "peoplePerHouse": 6,
+    "houseCost": 24,
+    "builderShare": 0.1,
+    "buildWhenFull": 0.85,
+    "reserveMonths": 2,
+    "storageMonths": 8,
+    "birthsPerYear": 0.045,
+    "deathsPerYear": 0.02,
+    "starvation": 0.25
+  }
+}

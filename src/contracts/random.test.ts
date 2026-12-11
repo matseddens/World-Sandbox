@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRandom, deriveSeed } from './random.ts'
+import { createRandom, deriveSeed, nextRandom } from './random.ts'
 
 function take(seed: number, n: number): number[] {
   const random = createRandom(seed)
@@ -20,6 +20,18 @@ describe('createRandom', () => {
       expect(value).toBeGreaterThanOrEqual(0)
       expect(value).toBeLessThan(1)
     }
+  })
+})
+
+describe('nextRandom', () => {
+  it('da la misma secuencia que createRandom, con el estado a la vista', () => {
+    let state = 42
+    const values = Array.from({ length: 20 }, () => {
+      const step = nextRandom(state)
+      state = step.state
+      return step.value
+    })
+    expect(values).toEqual(take(42, 20))
   })
 })
 
