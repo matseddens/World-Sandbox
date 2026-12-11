@@ -11,6 +11,7 @@ import { artCatalog, loadImage } from '../art/loader.ts'
  */
 const SPRITE_HEIGHT = CHARACTER_WORLD_HEIGHT
 const FRAME_SECONDS = 0.18
+const SHADOW_RADIUS = 0.032
 const PROVISIONAL_W = 16
 const PROVISIONAL_H = 24
 
@@ -30,6 +31,8 @@ type StripSet = Partial<Record<AnimationName, Strip>>
 
 interface Walker {
   sprite: THREE.Sprite
+  /** Mancha oscura en el suelo, como las sombras de personaje de un juego táctico. */
+  shadow: THREE.Mesh
   strips: StripSet
   current: AnimationName | null
   route: Point[]
@@ -60,6 +63,8 @@ export function createVillagers(
   const walkers: Walker[] = []
   const characterNames = Object.keys(artCatalog.characters).sort()
   let disposed = false
+  const shadowGeometry = new THREE.CircleGeometry(SHADOW_RADIUS, 10).rotateX(-Math.PI / 2)
+  const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x1a1208, transparent: true, opacity: 0.4, depthWrite: false })
 
   for (let i = 0; i < count && walkPoints.length >= 2; i++) {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ alphaTest: 0.5 }))
@@ -67,8 +72,13 @@ export function createVillagers(
     const route = Array.from({ length: 4 }, () => walkPoints[Math.floor(random() * walkPoints.length)])
     sprite.position.set(route[0].x, groundAt(route[0]), route[0].z)
     group.add(sprite)
+    const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial)
+    shadow.scale.set(1, 1, 0.55)
+    shadow.userData.flatShadow = true
+    group.add(shadow)
     const walker: Walker = {
       sprite,
+      shadow,
       strips: provisionalStrips(random),
       current: null,
       route,
@@ -104,6 +114,8 @@ export function createVillagers(
     },
     dispose() {
       disposed = true
+      shadowGeometry.dispose()
+      shadowMaterial.dispose()
       for (const walker of walkers) {
         disposeStrips(walker.strips)
         walker.sprite.material.dispose()
@@ -138,6 +150,8 @@ function updateWalker(walker: Walker, dt: number, groundAt: (point: Point) => nu
       walker.facingRight = dx > 0
     }
   }
+
+  walker.shadow.position.set(sprite.position.x, sprite.position.y + 0.004, sprite.position.z)
 
   const available = new Set(Object.keys(walker.strips) as AnimationName[])
   const choice = chooseAnimation(available, { moving, towardCamera: walker.towardCamera })

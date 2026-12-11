@@ -2,12 +2,17 @@ import * as THREE from 'three'
 import { pointInPolygon, type Point } from '../../contracts/geometry.ts'
 import { repeatsPerUnit } from '../art/catalog.ts'
 import { withArt } from '../art/loader.ts'
-import { levelAt, STEP_HEIGHT, type StepTerrain } from '../layout/steps.ts'
+import { levelAt, STEP_HEIGHT, topShade, type StepTerrain } from '../layout/steps.ts'
 import { applyVertexSnap, paintEarth, paintGround, pixelTexture } from '../ps1.ts'
 import { LAND_HEIGHT } from '../terrain.ts'
 
 /** Separación sobre el suelo del mapa para que las casillas de nivel 0 no parpadeen. */
 const LIFT = 0.003
+
+const WALL_FOOT = 0.62
+const WALL_TOP = 0.92
+
+const uniformShade = (shade: number): [number, number, number, number] => [shade, shade, shade, shade]
 
 const NEIGHBORS = [
   { dc: 1, dr: 0 },
@@ -45,6 +50,7 @@ export function buildStepGround(terrain: StepTerrain, regionPolygon: readonly Po
         [x0, y, z0],
         [0, 1, 0],
         [x0 * repeats, -z1 * repeats, x1 * repeats, -z0 * repeats],
+        uniformShade(topShade(terrain, col, row)),
       )
 
       for (const { dc, dr } of NEIGHBORS) {
@@ -67,6 +73,8 @@ export function buildStepGround(terrain: StepTerrain, regionPolygon: readonly Po
           [a[0], y, a[1]],
           [dc, 0, dr],
           [along, low * repeats, alongEnd, y * repeats],
+          // Más oscura abajo, donde la pared se junta con el suelo.
+          [WALL_FOOT, WALL_FOOT, WALL_TOP, WALL_TOP],
         )
       }
     }
@@ -76,17 +84,19 @@ export function buildStepGround(terrain: StepTerrain, regionPolygon: readonly Po
   const positions = [...tops.positions, ...sides.positions]
   const normals = [...tops.normals, ...sides.normals]
   const uvs = [...tops.uvs, ...sides.uvs]
+  const colors = [...tops.colors, ...sides.colors]
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   geometry.addGroup(0, tops.vertexCount, 0)
   geometry.addGroup(tops.vertexCount, sides.vertexCount, 1)
 
   const grass = withArt(pixelTexture(32, 101, paintGround), 'pasto')
   const earth = withArt(pixelTexture(32, 601, paintEarth), 'tierra')
   return new THREE.Mesh(geometry, [
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: grass })),
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: earth })),
+    applyVertexSnap(new THREE.MeshLambertMaterial({ map: grass, vertexColors: true })),
+    applyVertexSnap(new THREE.MeshLambertMaterial({ map: earth, vertexColors: true })),
   ])
 }
 
@@ -95,12 +105,16 @@ class GeometryBuffer {
   positions: number[] = []
   normals: number[] = []
   uvs: number[] = []
+  colors: number[] = []
 
   get vertexCount() {
     return this.positions.length / 3
   }
 
-  /** Vértices en orden antihorario visto desde el lado de la normal. UV: [u0, v0, u1, v1]. */
+  /**
+   * Vértices en orden antihorario visto desde el lado de la normal. UV: [u0, v0, u1, v1].
+   * shades: brillo de cada vértice (a, b, c, d), que multiplica la textura.
+   */
   quad(
     a: number[],
     b: number[],
@@ -108,6 +122,7 @@ class GeometryBuffer {
     d: number[],
     normal: readonly number[],
     [u0, v0, u1, v1]: [number, number, number, number],
+    shades: [number, number, number, number],
   ) {
     const uv = [
       [u0, v0],
@@ -119,6 +134,7 @@ class GeometryBuffer {
       this.positions.push(...[a, b, c, d][i])
       this.normals.push(...normal)
       this.uvs.push(...uv[i])
+      this.colors.push(shades[i], shades[i], shades[i])
     }
   }
 }

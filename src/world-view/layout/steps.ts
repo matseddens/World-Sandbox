@@ -49,6 +49,26 @@ export function groundOffsetAt(terrain: StepTerrain, point: Point): number {
   return levelAt(terrain, col, row) * STEP_HEIGHT
 }
 
+/**
+ * Brillo de la cara de arriba de una casilla, para que las terrazas se lean:
+ * cada nivel aclara un poco y el pie de una pared más alta queda en sombra.
+ */
+export function topShade(terrain: StepTerrain, col: number, row: number): number {
+  const level = levelAt(terrain, col, row)
+  let rise = 0
+  for (const [dc, dr] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]) {
+    rise = Math.max(rise, levelAt(terrain, col + dc, row + dr) - level)
+  }
+  const height = 0.9 + level * 0.065
+  const occlusion = rise > 0 ? 0.8 - Math.min(rise - 1, 2) * 0.05 : 1
+  return height * occlusion
+}
+
 export function layoutSteps(site: VillageSite, regionPolygon: readonly Point[], village: VillageLayout): StepTerrain {
   const half = Math.ceil((site.radius * PATCH_RADIUS_FACTOR) / TILE_SIZE)
   const cols = half * 2

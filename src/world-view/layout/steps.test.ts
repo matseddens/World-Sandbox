@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aldeaDeMuestra, loadIslaDelMuroMap } from '../../scenarios/isla-del-muro/index.ts'
-import { groundOffsetAt, layoutSteps, levelAt, MAX_LEVEL, STEP_HEIGHT } from './steps.ts'
+import { groundOffsetAt, layoutSteps, levelAt, MAX_LEVEL, STEP_HEIGHT, topShade, type StepTerrain } from './steps.ts'
 import { layoutVillage } from './village.ts'
 
 const map = loadIslaDelMuroMap()
@@ -66,5 +66,33 @@ describe('groundOffsetAt', () => {
 
   it('fuera de la parcela el suelo está al nivel del mapa', () => {
     expect(groundOffsetAt(steps, { x: 100, z: 100 })).toBe(0)
+  })
+})
+
+describe('topShade', () => {
+  // Parcela de 4×3: una terraza de nivel 2 en las dos columnas de la derecha.
+  const terrace: StepTerrain = {
+    origin: { x: 0, z: 0 },
+    cols: 4,
+    rows: 3,
+    tile: 1,
+    levels: [0, 0, 2, 2, 0, 0, 2, 2, 0, 0, 2, 2],
+  }
+
+  it('las casillas más altas son un poco más claras', () => {
+    expect(topShade(terrace, 3, 1)).toBeGreaterThan(topShade(terrace, 0, 1))
+  })
+
+  it('el pie de una pared queda más oscuro que el suelo abierto', () => {
+    expect(topShade(terrace, 1, 1)).toBeLessThan(topShade(terrace, 0, 1))
+  })
+
+  it('se queda en un rango que no quema ni apaga la textura', () => {
+    for (let row = 0; row < terrace.rows; row++) {
+      for (let col = 0; col < terrace.cols; col++) {
+        expect(topShade(terrace, col, row)).toBeGreaterThan(0.6)
+        expect(topShade(terrace, col, row)).toBeLessThanOrEqual(1.1)
+      }
+    }
   })
 })

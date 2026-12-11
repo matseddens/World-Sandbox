@@ -34,6 +34,11 @@ export interface WorldScene {
 }
 
 const VILLAGE_ZOOM = 1
+const SHADOW_MAP_SIZE = 2048
+/** Medio lado del área con sombras alrededor del foco. */
+const SHADOW_RADIUS = 6
+/** Dirección del sol: desde el sudoeste, bajo, de tarde. */
+const SUN_OFFSET = { x: -6, y: 7, z: 4 }
 const DOUBLE_CLICK_ZOOM = 0.85
 const WHEEL_SENSITIVITY = 0.0012
 const DRAG_THRESHOLD_PX = 3
@@ -48,6 +53,9 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
 
   // Estilo PS1: pocas líneas, sin suavizado, ampliado con píxeles duros.
   const renderer = new THREE.WebGLRenderer({ antialias: false })
+  // Sombras de borde duro, como pintadas: sin filtrado.
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.BasicShadowMap
   renderer.domElement.style.imageRendering = 'pixelated'
   renderer.domElement.style.display = 'block'
   renderer.domElement.style.touchAction = 'none'
@@ -61,12 +69,35 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
 
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEGREES, 1, 0.05, 200)
 
-  scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x2a3a44, 1.2))
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.6)
-  sun.position.set(6, 12, 4)
-  scene.add(sun)
+  // Luz de tarde: sol cálido desde el sudoeste, cielo frío de relleno. El sol
+  // de costado separa las caras de las terrazas y proyecta sombras largas.
+  scene.add(new THREE.HemisphereLight(0xb8cce0, 0x4a3c2c, 1.05))
+  const sun = new THREE.DirectionalLight(0xffdcae, 2.1)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
+  const shadowCamera = sun.shadow.camera
+  shadowCamera.left = -SHADOW_RADIUS
+  shadowCamera.right = SHADOW_RADIUS
+  shadowCamera.top = SHADOW_RADIUS
+  shadowCamera.bottom = -SHADOW_RADIUS
+  shadowCamera.near = 0.1
+  shadowCamera.far = 40
+  sun.shadow.bias = -0.0008
+  sun.shadow.normalBias = 0.01
+  scene.add(sun, sun.target)
+  // El sol acompaña al foco: así la zona con sombras es siempre la que se mira.
+  const placeSun = (focus: Point, ground: number) => {
+    sun.position.set(focus.x + SUN_OFFSET.x, ground + SUN_OFFSET.y, focus.z + SUN_OFFSET.z)
+    sun.target.position.set(focus.x, ground, focus.z)
+  }
 
-  scene.add(buildTerrain(map))
+  const terrain = buildTerrain(map)
+  // El suelo del mapa recibe sombras pero no las proyecta: está casi en el mismo
+  // plano que las casillas y se sombrearía a sí mismo en franjas.
+  terrain.traverse((object) => {
+    if (object instanceof THREE.Mesh) object.userData.receiveOnly = true
+  })
+  scene.add(terrain)
 
   const region = map.regions.find((r) => r.id === village.regionId)
   if (!region) throw new Error(`La aldea "${village.id}" apunta a la región "${village.regionId}", que no existe.`)
@@ -77,6 +108,11 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   scene.add(buildPs1Village(layout, groundAt))
   const villagers = createVillagers(village.villagers, layout.walkPoints, village.seed + 50, groundAt)
   scene.add(villagers.group)
+  scene.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object.userData.flatShadow) return
+    object.castShadow = !object.userData.receiveOnly
+    object.receiveShadow = true
+  })
 
   // --- Cámara -------------------------------------------------------------
   const center = mapCenter(map)
@@ -181,6 +217,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     cameraGround += (groundAt(view.focus) - cameraGround) * (1 - Math.exp(-4 * dt))
     groundPlane.constant = -cameraGround
     applyCamera()
+    placeSun(view.focus, cameraGround)
     villagers.update(dt)
     renderer.render(scene, camera)
     statsWindow.cpuMs += performance.now() - started
