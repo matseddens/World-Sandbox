@@ -1,8 +1,11 @@
 import * as THREE from 'three'
 import { createRandom, type Random } from '../contracts/random.ts'
 
-/** Resolución vertical del estilo PS1: la escena se dibuja a 240 líneas y se agranda sin suavizar. */
-export const PS1_LINES = 240
+/**
+ * Resolución vertical: la escena se dibuja a 480 líneas y se agranda sin
+ * suavizar. Con 240 la aldea a escala 1:1 no entraba en pantalla (D3).
+ */
+export const PS1_LINES = 480
 
 /**
  * Ajusta los vértices a una grilla de pantalla gruesa, como el temblor de
@@ -14,7 +17,7 @@ export function applyVertexSnap<T extends THREE.Material>(material: T): T {
       '#include <project_vertex>',
       `#include <project_vertex>
       {
-        vec2 grid = vec2(160.0, 120.0);
+        vec2 grid = vec2(320.0, 240.0);
         vec4 snapped = gl_Position;
         snapped.xy = floor(snapped.xy / snapped.w * grid + 0.5) / grid * snapped.w;
         gl_Position = snapped;
