@@ -1,10 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-// GitHub Pages sirve el sitio bajo /World-Sandbox/ (ver S08 y WS-04).
-// Desarrollo, preview y compilación usan la misma base para que las rutas no difieran.
+// Base relativa: la compilación funciona en cualquier carpeta. La demo se
+// publica en el repositorio LiveDemos, bajo /LiveDemos/world-sandbox/ (S08, WS-04).
 export default defineConfig({
-  base: '/World-Sandbox/',
+  base: './',
   plugins: [react()],
   test: {
     // La simulación se prueba en Node, sin React ni Three.js (BLUEPRINT).

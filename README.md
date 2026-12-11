@@ -40,7 +40,7 @@ La IA no decide eventos dentro de la simulación: así la misma semilla da siemp
 | Simulación | TypeScript en un Web Worker, separado del renderizado. El mismo código corre en Node para las corridas en lote. |
 | Escenarios y archivos de intercambio | JSON versionado |
 | Guardado inicial | En el navegador, con opción de exportar |
-| Distribución inicial | GitHub Pages sirve los archivos compilados. La partida corre en el navegador. |
+| Distribución inicial | GitHub Pages sirve los archivos compilados desde el repositorio LiveDemos. La partida corre en el navegador. |
 | Distribución futura | Evaluar una versión descargable cuando la versión web esté consolidada. |
 
 La primera versión funciona del lado del navegador. Para una partida compartida en vivo o un mundo que sigue avanzando con el juego cerrado, se evaluará sumar un servidor.
@@ -57,16 +57,21 @@ Dos barcos llegan a costas opuestas de una isla dividida por un muro. Durante 50
 
 ## Desarrollo
 
+Demo publicada: [matseddens.github.io/LiveDemos/world-sandbox/](https://matseddens.github.io/LiveDemos/world-sandbox/).
+
 Requiere Node 20.19 o posterior (Vite 8).
 
 ```
 npm install
-npm run dev       # servidor de desarrollo en http://localhost:5173/World-Sandbox/
+npm run dev       # servidor de desarrollo en http://localhost:5173/
 npm run build     # compilación estática en dist/
-npm run preview   # sirve dist/ en http://localhost:4173/World-Sandbox/
+npm run preview   # sirve dist/ en http://localhost:4173/
 npm test          # pruebas en Node (Vitest)
 npm run lint      # Oxlint
+npm run publicar -- <clon de LiveDemos>   # compila y copia la demo a world-sandbox/
 ```
+
+La demo se publica en el repositorio [LiveDemos](https://github.com/matseddens/LiveDemos), en la carpeta `world-sandbox/`. `npm run publicar` compila y reemplaza esa carpeta en un clon local; el commit y el push en LiveDemos se hacen a mano, después de revisar. La compilación usa rutas relativas, así funciona en cualquier carpeta.
 
 ## Documentación de implementación
 
@@ -79,7 +84,7 @@ npm run lint      # Oxlint
 
 | Hito | Entrega | Cómo comprobarlo |
 | --- | --- | --- |
-| 1. Demo visual | Isla, dos costas, muro, una aldea y transición de cámara. Estilo PS1, elegido tras compararlo con una variante voxel. | Abrir la demo en Pages y pasar del mapa cenital a la aldea con edificios 3D y habitantes en sprites 2D. |
+| 1. Demo visual | Isla, dos costas, muro, una aldea y transición de cámara. Estilo PS1, elegido tras compararlo con una variante voxel. | Abrir la demo en LiveDemos y pasar del mapa cenital a la aldea con edificios 3D y habitantes en sprites 2D. |
 | 2. Partida completa | Simulación mensual de las dos comunidades, eventos con elecciones, rasgos, director, caída del muro y guardado | Seguir el crecimiento desde el desembarco hasta el año 50 y recargar para continuar desde el último guardado. |
 | 3. Campaña y sandbox | Disputa territorial, objetivo de campaña y escenarios versionados cargados desde JSON | Jugar una campaña con objetivo e importar una variante de la isla con otro año de caída o condición de contacto. |
 | 4. Motor de storytelling | Corridas en lote, comparador, canon por tramos y escena de un momento canon | Correr 100 historias, elegir un canon en dos tramos y ver en la escena local un momento de ese canon. |
