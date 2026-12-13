@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "lint": "oxlint",
+    "simular": "node scripts/simular.mjs",
     "publicar": "node scripts/publicar-livedemos.mjs"
   },
   "dependencies": {

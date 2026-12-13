@@ -10,7 +10,7 @@ export function closeYear(scenario: Scenario, state: WorldState): WorldState {
   return { ...state, yearSummaries: [...state.yearSummaries, summary] }
 }
 
-function summarize(scenario: Scenario, faction: FactionState): FactionSummary {
+export function summarize(scenario: Scenario, faction: FactionState): FactionSummary {
   return {
     id: faction.id,
     population: populationOf(faction),
@@ -20,5 +20,7 @@ function summarize(scenario: Scenario, faction: FactionState): FactionSummary {
     traits: averageTraits(faction),
     memories: averageMemories(faction),
     bondToOthers: bondToOthers(faction, otherFactionIds(scenario, faction)),
+    leader: faction.leader?.name ?? null,
+    priority: faction.priority,
   }
 }

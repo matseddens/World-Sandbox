@@ -121,6 +121,8 @@ export interface FactionSummary {
   memories: Record<string, Record<string, number>>
   /** Vínculo medio hacia las otras comunidades; null si no hay otras. */
   bondToOthers: number | null
+  leader: string | null
+  priority: Priority
 }
 
 export interface YearSummary {
