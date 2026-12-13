@@ -1,12 +1,12 @@
 import { MONTHS_PER_YEAR, type Scenario } from '../contracts/scenario.ts'
-import type { FactionState, GroupState, HistoryEntry } from '../contracts/state.ts'
+import type { FactionState, GroupState, HistoryEntry, LeaderState } from '../contracts/state.ts'
 import { historyEntry } from './history.ts'
 import { leverValue } from './levers.ts'
 import { averageBond, weightedMean } from './measure.ts'
 import { stream } from './streams.ts'
 
 /** El vínculo de un grupo con el líder que salió de él. */
-const OWN_GROUP_BOND = 50
+export const OWN_GROUP_BOND = 50
 
 /** Pone al frente al grupo con mejor puntaje. `excludedGroupId` no compite, salvo que sea el único. */
 export function electLeader(scenario: Scenario, faction: FactionState, month: number, seed: number, excludedGroupId?: string): FactionState {
@@ -37,6 +37,10 @@ function candidateScore(scenario: Scenario, faction: FactionState, group: GroupS
   return character + averageBond(faction, group.id) / 2
 }
 
+export function ageOf(leader: LeaderState, month: number): number {
+  return Math.floor((month - leader.bornMonth) / MONTHS_PER_YEAR)
+}
+
 /** Cuánto respalda la comunidad a quien la conduce. */
 export function supportOf(scenario: Scenario, faction: FactionState): number {
   const { leader } = faction
@@ -53,7 +57,7 @@ export function stepLeader(scenario: Scenario, faction: FactionState, month: num
   const group = faction.groups.find((candidate) => candidate.id === leader?.groupId)
   if (!leader || !group) return replaceLeader(scenario, faction, month, seed, [])
 
-  const age = Math.floor((month - leader.bornMonth) / MONTHS_PER_YEAR)
+  const age = ageOf(leader, month)
   const details = { group, slots: { lider: leader.name, edad: age } }
   if (stream(seed, month, faction.id, 'lider')() < yearlyMortality(scenario, age) / MONTHS_PER_YEAR) {
     return replaceLeader(scenario, faction, month, seed, [historyEntry(scenario, 'muere', faction.id, month, details)])

@@ -34,6 +34,33 @@ export interface LeaderState {
   groupId: string
 }
 
+/** Los grupos a los que les pasa un evento. Vacío si le pasa a toda la comunidad. */
+export interface EventTarget {
+  groupId?: string
+  otherId?: string
+}
+
+/** Evento que espera la respuesta del jugador. */
+export interface PendingEvent {
+  factionId: string
+  eventId: string
+  target: EventTarget
+}
+
+export interface ScheduledEvent {
+  eventId: string
+  month: number
+  target: EventTarget
+}
+
+/** Respuesta fijada de antemano; sin mes, vale cada vez que ocurra el evento. */
+export interface ScriptedAnswer {
+  factionId: string
+  eventId: string
+  optionId: string
+  month?: number
+}
+
 export interface FactionState {
   id: string
   groups: GroupState[]
@@ -53,9 +80,12 @@ export interface FactionState {
   marks: string[]
   /** Cuántos grupos nuevos se formaron: da nombre e ID al próximo. */
   nextGroup: number
+  scheduled: ScheduledEvent[]
+  /** Evento → último mes en que pasó acá. */
+  lastEvents: Record<string, number>
 }
 
-export type HistoryKind = 'llegada' | 'vivienda' | 'hambre' | 'division' | 'extincion' | 'vacia' | 'asume' | 'muere' | 'depuesto' | 'relevo'
+export type HistoryKind = 'llegada' | 'vivienda' | 'hambre' | 'division' | 'extincion' | 'vacia' | 'asume' | 'muere' | 'depuesto' | 'relevo' | 'evento' | 'omitido'
 
 /** Algo que se decidió durante la partida. Con la semilla y esta lista se puede repetir igual. */
 export interface Decision {
@@ -74,8 +104,11 @@ export interface HistoryEntry {
   month: number
   kind: HistoryKind
   factionId: string
+  /** Vacío en los omitidos: son para el registro, no para la línea de tiempo. */
   text: string
   groupId?: string
+  eventId?: string
+  optionId?: string
 }
 
 export interface FactionSummary {
@@ -105,6 +138,12 @@ export interface WorldState {
   /** Propietario de cada región, o null si nadie la ocupa. */
   regions: Record<string, string | null>
   walls: { id: string; standing: boolean }[]
+  /** Comunidad que juega una persona, o null si solo se mira. */
+  player: string | null
+  /** Mientras haya algo acá, el mes siguiente no puede empezar. */
+  pending: PendingEvent | null
+  /** Eventos de una sola vez que ya pasaron. */
+  onceDone: string[]
   decisions: Decision[]
   history: HistoryEntry[]
   yearSummaries: YearSummary[]

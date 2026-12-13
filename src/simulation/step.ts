@@ -1,15 +1,19 @@
-import { homeRegionOf, MONTHS_PER_YEAR, type Scenario, type ScenarioFaction } from '../contracts/scenario.ts'
-import { STATE_SCHEMA_VERSION, yearOf, type FactionState, type FactionSummary, type Decision, type HistoryEntry, type WorldState } from '../contracts/state.ts'
+import { homeRegionOf, type Scenario, type ScenarioFaction } from '../contracts/scenario.ts'
+import { STATE_SCHEMA_VERSION, type Decision, type FactionState, type HistoryEntry, type ScriptedAnswer, type WorldState } from '../contracts/state.ts'
 import { stepEconomy } from './economy.ts'
+import { stepEvents } from './events.ts'
 import { stepGeneration } from './generations.ts'
 import { stepGroups } from './groups.ts'
 import { historyEntry } from './history.ts'
 import { electLeader, leaderEntries, stepLeader } from './leader.ts'
-import { averageMemories, averageTraits, bondToOthers, populationOf } from './measure.ts'
 import { stepPriority } from './policy.ts'
+import { closeYear } from './summary.ts'
 
 /** Estado del año 0: cada comunidad acaba de llegar a su región. */
-export function createInitialState(scenario: Scenario, seed: number): WorldState {
+export function createInitialState(scenario: Scenario, seed: number, player: string | null = null): WorldState {
+  const ids = scenario.factions.map((faction) => faction.id)
+  if (player !== null && !ids.includes(player)) throw new Error(`No existe la comunidad "${player}". Hay: ${ids.join(', ')}.`)
+
   const regions: Record<string, string | null> = Object.fromEntries(scenario.map.regions.map((region) => [region.id, null]))
   for (const faction of scenario.factions) regions[homeRegionOf(scenario, faction)] = faction.id
 
@@ -22,6 +26,9 @@ export function createInitialState(scenario: Scenario, seed: number): WorldState
     factions,
     regions,
     walls: scenario.map.walls.map((wall) => ({ id: wall.id, standing: true })),
+    player,
+    pending: null,
+    onceDone: [],
     decisions: [],
     history: scenario.factions.flatMap((faction, i) => {
       const landing = scenario.map.landmarks.find((landmark) => landmark.id === faction.landingId)
@@ -62,6 +69,8 @@ function initialFaction(scenario: Scenario, faction: ScenarioFaction): FactionSt
     hungerMonth: null,
     marks: [],
     nextGroup: 0,
+    scheduled: [],
+    lastEvents: {},
   }
 }
 
@@ -71,8 +80,9 @@ export interface StepResult {
   events: HistoryEntry[]
 }
 
-/** Un mes de simulación, comunidad por comunidad. No modifica el estado recibido. */
-export function stepMonth(scenario: Scenario, state: WorldState): StepResult {
+/** Un mes de simulación, comunidad por comunidad, y al final los eventos. No modifica el estado recibido. */
+export function stepMonth(scenario: Scenario, state: WorldState, script?: readonly ScriptedAnswer[]): StepResult {
+  if (state.pending) throw new Error('Hay un evento esperando respuesta.')
   const month = state.month + 1
   const events: HistoryEntry[] = []
   const decisions: Decision[] = []
@@ -80,7 +90,7 @@ export function stepMonth(scenario: Scenario, state: WorldState): StepResult {
   const factions = state.factions.map((before) => {
     if (before.groups.length === 0) return before
 
-    const policy = stepPriority(scenario, before, month)
+    const policy = before.id === state.player ? { faction: before, decision: null } : stepPriority(scenario, before, month)
     if (policy.decision) decisions.push(policy.decision)
 
     const economy = stepEconomy(scenario, policy.faction, month, state.seed)
@@ -95,29 +105,14 @@ export function stepMonth(scenario: Scenario, state: WorldState): StepResult {
     return renewed.faction
   })
 
-  const yearSummaries =
-    month % MONTHS_PER_YEAR === 0 ? [...state.yearSummaries, { year: yearOf(month), factions: factions.map((faction) => summarize(scenario, faction)) }] : state.yearSummaries
-
-  return { state: { ...state, month, factions, decisions: [...state.decisions, ...decisions], history: [...state.history, ...events], yearSummaries }, events }
+  const stepped: WorldState = { ...state, month, factions, decisions: [...state.decisions, ...decisions], history: [...state.history, ...events] }
+  const next = stepEvents(scenario, stepped, script)
+  return { state: next.pending ? next : closeYear(scenario, next), events: next.history.slice(state.history.length) }
 }
 
-/** Avanza varios meses seguidos; "avanzar un año" son doce pasos. */
-export function advanceMonths(scenario: Scenario, state: WorldState, months: number): WorldState {
+/** Avanza varios meses seguidos; "avanzar un año" son doce pasos. Se detiene si el jugador tiene que responder. */
+export function advanceMonths(scenario: Scenario, state: WorldState, months: number, script?: readonly ScriptedAnswer[]): WorldState {
   let current = state
-  for (let i = 0; i < months; i++) current = stepMonth(scenario, current).state
+  for (let i = 0; i < months && !current.pending; i++) current = stepMonth(scenario, current, script).state
   return current
-}
-
-function summarize(scenario: Scenario, faction: FactionState): FactionSummary {
-  const others = scenario.factions.map((other) => other.id).filter((id) => id !== faction.id)
-  return {
-    id: faction.id,
-    population: populationOf(faction),
-    groups: faction.groups.length,
-    food: faction.food,
-    houses: faction.houses,
-    traits: averageTraits(faction),
-    memories: averageMemories(faction),
-    bondToOthers: bondToOthers(faction, others),
-  }
 }

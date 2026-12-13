@@ -6,14 +6,10 @@ import { round1 } from './measure.ts'
 
 /** Los grupos sin gente se extinguen y los grandes se parten en dos. */
 export function stepGroups(scenario: Scenario, faction: FactionState, month: number): { faction: FactionState; entries: HistoryEntry[] } {
-  const entries: HistoryEntry[] = []
+  const extinct = extinguishGroups(scenario, faction, month)
+  const { entries } = extinct
   const info = scenario.factions.find((candidate) => candidate.id === faction.id)!
-  let current = faction
-  for (const group of faction.groups) {
-    if (group.members > 0) continue
-    current = removeGroup(current, group.id)
-    entries.push(historyEntry(scenario, 'extincion', faction.id, month, { group }))
-  }
+  let current = extinct.faction
   for (const group of current.groups) {
     if (group.members < leverValue(scenario, 'division', group.traits)) continue
     const branch = branchOf(scenario, current, group, info.nombresGrupos)
@@ -21,6 +17,15 @@ export function stepGroups(scenario: Scenario, faction: FactionState, month: num
     entries.push(historyEntry(scenario, 'division', faction.id, month, { group, slots: { otro: branch.name } }))
   }
   return { faction: current, entries }
+}
+
+/** Los grupos que se quedaron sin nadie dejan de existir. */
+export function extinguishGroups(scenario: Scenario, faction: FactionState, month: number): { faction: FactionState; entries: HistoryEntry[] } {
+  const empty = faction.groups.filter((group) => group.members <= 0)
+  return {
+    faction: empty.reduce((current, group) => removeGroup(current, group.id), faction),
+    entries: empty.map((group) => historyEntry(scenario, 'extincion', faction.id, month, { group })),
+  }
 }
 
 /** Saca un grupo y borra los vínculos que los demás tenían con él. */
