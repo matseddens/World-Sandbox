@@ -2,7 +2,7 @@
 
 Los sprites y las texturas los dibujan Matías y Gippy en [Piskel](https://www.piskelapp.com/). El juego toma los PNG de `src/assets/`. Si un archivo existe, lo usa. Si no, sigue con la versión provisoria que dibuja el código. No hace falta tocar código para sumar un recurso: alcanza con poner el archivo con el nombre correcto.
 
-La escala está fija: el juego se dibuja a 480 líneas y, con el zoom al máximo, cada píxel de un dibujo ocupa un píxel de pantalla. Texturas y personajes comparten el mismo tamaño de píxel. La paleta está en `src/world-view/art/palette.ts` (cuadro de referencia visual, WS-18).
+La escala está fija: el juego se dibuja a la resolución de la pantalla y, en la vista de la aldea, cada píxel de un personaje ocupa un píxel de un monitor común (con el zoom al máximo, unos dos). Texturas y personajes comparten el mismo tamaño de píxel. La paleta está en `src/world-view/art/palette.ts` (cuadro de referencia visual, WS-18).
 
 ## Reglas para todo
 

@@ -5,18 +5,18 @@ import type { VillageSite } from '../../contracts/village.ts'
 import { withArt } from '../art/loader.ts'
 import { PALETTE } from '../art/palette.ts'
 import { fieldCorners, type HouseSpec, type VillageLayout } from '../layout/village.ts'
-import { applyVertexSnap, paintPlanks, paintThatch, pixelTexture } from '../ps1.ts'
+import { paintPlanks, paintThatch, pixelTexture } from '../ps1.ts'
 import { box, place, pose, scaleUvs, StaticBatch } from './batch.ts'
 
 /** Materiales compartidos por las construcciones. El color de cada pieza va en sus vértices. */
 export function createBuildingMaterials() {
   const textured = (seed: number, name: string, paint: Parameters<typeof pixelTexture>[2]) =>
-    applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(32, seed, paint), name), vertexColors: true, side: THREE.DoubleSide }))
+    new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(32, seed, paint), name), vertexColors: true, side: THREE.DoubleSide })
   return {
     walls: [0, 1, 2].map((v) => textured(300 + v, `madera-${v + 1}`, paintPlanks(v))),
     roofs: [0, 1, 2].map((v) => textured(400 + v, `techo-${v + 1}`, paintThatch)),
     planks: textured(303, 'madera-2', paintPlanks(1)),
-    plain: applyVertexSnap(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
+    plain: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
     smoke: new THREE.MeshLambertMaterial({ color: PALETTE.snow, transparent: true, opacity: 0.5, depthWrite: false }),
     fire: new THREE.MeshBasicMaterial({ color: 0xffb04a }),
   }

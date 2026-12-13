@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point } from '../../contracts/geometry.ts'
 import { withArt } from '../art/loader.ts'
 import { PALETTE } from '../art/palette.ts'
-import { applyVertexSnap, paintLeaves, pixelTexture } from '../ps1.ts'
+import { paintLeaves, pixelTexture } from '../ps1.ts'
 import type { PlantKind, PlantSpec } from './vegetation.ts'
 
 /** Lado de una tanda de vegetación. */
@@ -48,9 +48,9 @@ interface Shape {
 /** Toda la vegetación, instanciada por especie. */
 export function buildPlants(plants: readonly PlantSpec[], groundAt: (point: Point) => number): THREE.Group {
   const group = new THREE.Group()
-  const leaves = applyVertexSnap(new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(16, 500, paintLeaves), 'hojas'), flatShading: true }))
-  const stone = applyVertexSnap(new THREE.MeshLambertMaterial({ flatShading: true }))
-  const bark = applyVertexSnap(new THREE.MeshLambertMaterial({ color: PALETTE.woodDark }))
+  const leaves = new THREE.MeshLambertMaterial({ map: withArt(pixelTexture(16, 500, paintLeaves), 'hojas'), flatShading: true })
+  const stone = new THREE.MeshLambertMaterial({ flatShading: true })
+  const bark = new THREE.MeshLambertMaterial({ color: PALETTE.woodDark })
   const shapes: Record<PlantKind, Shape> = {
     pino: { geometry: pine(), material: leaves, trunk: new THREE.CylinderGeometry(0.012, 0.018, 0.1, 5).translate(0, 0.045, 0) },
     copa: { geometry: crown(), material: leaves, trunk: new THREE.CylinderGeometry(0.014, 0.022, 0.18, 5).translate(0, 0.085, 0) },

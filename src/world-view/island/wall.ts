@@ -3,7 +3,6 @@ import type { Point } from '../../contracts/geometry.ts'
 import type { MapWall } from '../../contracts/map.ts'
 import { createRandom, hashString } from '../../contracts/random.ts'
 import { PALETTE } from '../art/palette.ts'
-import { applyVertexSnap } from '../ps1.ts'
 import type { IslandSurface } from './surface.ts'
 
 export const WALL_HEIGHT = 0.95
@@ -96,7 +95,7 @@ export function buildWall(wall: MapWall, surface: IslandSurface, groundAt: (poin
     }
   }
 
-  const material = applyVertexSnap(new THREE.MeshLambertMaterial())
+  const material = new THREE.MeshLambertMaterial()
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, matrices.length)
   const color = new THREE.Color()
   matrices.forEach((matrix, i) => {

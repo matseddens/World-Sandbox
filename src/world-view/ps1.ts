@@ -3,31 +3,11 @@ import { createRandom, type Random } from '../contracts/random.ts'
 import { hex, type PaletteColor } from './art/palette.ts'
 
 /**
- * Resolución vertical: la escena se dibuja a 480 líneas y se agranda sin
- * suavizar. Con 240 la aldea a escala 1:1 no entraba en pantalla (D3).
+ * Líneas de referencia: con el zoom al máximo, en un dibujo de 480 líneas cada
+ * píxel de un personaje mide una. Fija la distancia de la cámara; la resolución
+ * a la que se dibuja sale de la pantalla (pixels.ts).
  */
 export const PS1_LINES = 480
-
-/**
- * Ajusta los vértices a una grilla de pantalla gruesa, como el temblor de
- * geometría de PS1. Se aplica a materiales que ya existen.
- */
-export function applyVertexSnap<T extends THREE.Material>(material: T): T {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <project_vertex>',
-      `#include <project_vertex>
-      {
-        vec2 grid = vec2(320.0, 240.0);
-        vec4 snapped = gl_Position;
-        snapped.xy = floor(snapped.xy / snapped.w * grid + 0.5) / grid * snapped.w;
-        gl_Position = snapped;
-      }`,
-    )
-  }
-  material.customProgramCacheKey = () => 'ps1-snap'
-  return material
-}
 
 type Painter = (ctx: CanvasRenderingContext2D, size: number, random: Random) => void
 
@@ -43,6 +23,8 @@ export function pixelTexture(size: number, seed: number, paint: Painter): THREE.
   // De cerca, píxeles duros; de lejos, mipmaps para que la textura densa no titile.
   texture.minFilter = THREE.NearestMipmapLinearFilter
   texture.generateMipmaps = true
+  // En techos y suelos vistos de costado, para que no se empasten.
+  texture.anisotropy = 8
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
   texture.colorSpace = THREE.SRGBColorSpace

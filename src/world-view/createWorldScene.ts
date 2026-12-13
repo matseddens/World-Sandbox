@@ -12,7 +12,7 @@ import { createForest, layoutVegetation } from './island/vegetation.ts'
 import { buildWall } from './island/wall.ts'
 import { buildRivers, buildSea, buildSky } from './island/water.ts'
 import { layoutVillage, villagePads } from './layout/village.ts'
-import { PS1_LINES } from './ps1.ts'
+import { drawingBuffer } from './pixels.ts'
 import { buildSettlement, createBuildingMaterials } from './village/settlement.ts'
 import { createVillagers } from './village/villagers.ts'
 
@@ -76,7 +76,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   const { villages, landscape } = options
   const village = villages[0]
 
-  // Estilo PS1: pocas líneas, sin suavizado, ampliado con píxeles duros.
+  // Sin suavizado, y cada píxel dibujado ocupa píxeles enteros de la pantalla.
   const renderer = new THREE.WebGLRenderer({ antialias: false })
   // Sombras de borde duro, como pintadas: sin filtrado.
   renderer.shadowMap.enabled = true
@@ -171,6 +171,7 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
       camera.updateProjectionMatrix()
     }
     sky.position.copy(camera.position)
+    camera.updateMatrixWorld()
   }
 
   const raycaster = new THREE.Raycaster()
@@ -258,16 +259,28 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   canvas.addEventListener('dblclick', onDoubleClick)
 
   // --- Tamaño ---------------------------------------------------------------
-  const resize = () => {
-    const { clientWidth, clientHeight } = container
-    if (clientWidth === 0 || clientHeight === 0) return
-    renderer.setPixelRatio(PS1_LINES / clientHeight)
-    renderer.setSize(clientWidth, clientHeight)
-    camera.aspect = clientWidth / clientHeight
+  const resolution = new THREE.Vector2()
+  const resize = (entries?: readonly ResizeObserverEntry[]) => {
+    const ratio = window.devicePixelRatio
+    const exact = entries?.at(-1)?.devicePixelContentBoxSize?.[0]
+    const width = exact?.inlineSize ?? Math.round(container.clientWidth * ratio)
+    const height = exact?.blockSize ?? Math.round(container.clientHeight * ratio)
+    if (width === 0 || height === 0) return
+    const buffer = drawingBuffer(width, height)
+    renderer.setSize(buffer.width, buffer.height, false)
+    canvas.style.width = `${(buffer.width * buffer.scale) / ratio}px`
+    canvas.style.height = `${(buffer.height * buffer.scale) / ratio}px`
+    renderer.getDrawingBufferSize(resolution)
+    camera.aspect = buffer.width / buffer.height
     camera.updateProjectionMatrix()
   }
   const observer = new ResizeObserver(resize)
-  observer.observe(container)
+  try {
+    observer.observe(container, { box: 'device-pixel-content-box' })
+  } catch {
+    // Safari no informa píxeles reales: se calculan con la densidad de pantalla.
+    observer.observe(container)
+  }
   resize()
   applyCamera()
 
@@ -282,19 +295,20 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     groundPlane.constant = -cameraGround
     applyCamera()
     placeSun(view.focus, cameraGround, view.zoom)
-    for (const group of villagers) group.update(dt, view.heading ?? 0)
+    // Con la cámara baja es natural que una casa tape a quien está detrás.
+    const eye = { camera, heading: view.heading ?? 0, resolution, showHidden: (view.tilt ?? 0) < 0.5 }
+    for (const group of villagers) group.update(dt, eye)
     renderer.render(scene, camera)
     statsWindow.cpuMs += performance.now() - started
     statsWindow.frames++
     statsWindow.elapsed += dt
     if (statsWindow.elapsed >= 0.5 && options.onStats) {
-      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
       options.onStats({
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         frameMs: statsWindow.cpuMs / statsWindow.frames,
         fps: statsWindow.frames / statsWindow.elapsed,
-        resolution: `${size.x}×${size.y}`,
+        resolution: `${resolution.x}×${resolution.y}`,
       })
       statsWindow = { elapsed: 0, frames: 0, cpuMs: 0 }
     }

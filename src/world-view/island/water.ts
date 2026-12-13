@@ -20,12 +20,13 @@ export function buildSea(masks: GroundMasks): THREE.Mesh {
     float depth = -coast + (swell - 0.5) * 0.5;
     paint = depth < 0.16 ? c_waterLight : depth < 0.5 ? mix(c_waterLight, c_water, 0.6) : depth < 1.15 ? c_water : mix(c_water, c_waterDeep, 0.65);
     if (depth > 1.7) paint = c_waterDeep;
-    float far = smoothstep(0.5, 3.0, fwidth(vWorld.x * DENSITY));
+    // Los destellos son de cerca. Se mide por distancia y no por píxel: así se ve igual en toda pantalla.
+    float far = smoothstep(7.0, 20.0, distance(cameraPosition, vWorld.xyz));
     // Olas: líneas cortas de espuma que repiten la costa.
     float line = abs(fract(-coast * 3.2 + (fractal21(cell * 2.0) - 0.5) * 1.1) - 0.5);
     if (-coast < 0.55 && line < 0.075 && noise21(cell * 5.0) > 0.42) paint = c_foam;
     if (-coast < 0.05) paint = c_foam;
-    if (far < 0.9 && noise21(cell * vec2(5.0, 26.0)) > 0.86 && swell > 0.5) paint = mix(paint, c_foam, 0.4);
+    if (far < 1.0 && noise21((cell + 211.7) * vec2(5.0, 26.0)) > 0.86 + 0.14 * far && swell > 0.5) paint = mix(paint, c_foam, 0.4);
     `,
     uniforms: { mWater: { value: masks.water }, maskOrigin: { value: masks.origin }, maskSize: { value: masks.size } },
     colors: ['water', 'waterDeep', 'waterLight', 'foam'],

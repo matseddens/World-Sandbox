@@ -1,10 +1,12 @@
 import * as THREE from 'three'
-import { screenDirection } from '../camera.ts'
+import { projectedPixels, screenDirection } from '../camera.ts'
 import type { Point } from '../../contracts/geometry.ts'
 import { createRandom, deriveSeed, type Random } from '../../contracts/random.ts'
 import type { VillageSite } from '../../contracts/village.ts'
 import { CHARACTER_WORLD_HEIGHT, chooseAnimation, frameCount, type AnimationName } from '../art/catalog.ts'
 import { artCatalog, loadImage } from '../art/loader.ts'
+import { characterPixels } from '../pixels.ts'
+import { createCharacterMaterials } from './characterMaterial.ts'
 import { createOutfit, dress, type Outfit } from './outfit.ts'
 
 /**
@@ -34,6 +36,8 @@ type StripSet = Partial<Record<AnimationName, Strip>>
 
 interface Walker {
   sprite: THREE.Sprite
+  /** El mismo dibujo como silueta, para seguirlo cuando pasa detrás de una casa. */
+  hidden: THREE.Sprite
   /** Mancha oscura en el suelo, como las sombras de personaje de un juego táctico. */
   shadow: THREE.Mesh
   strips: StripSet
@@ -55,10 +59,20 @@ interface RoutePoint extends Point {
   stop: boolean
 }
 
+/** Desde dónde y a qué tamaño se miran los personajes. */
+export interface Eye {
+  camera: THREE.PerspectiveCamera
+  /** Giro de la cámara, para elegir el sprite según cómo se ve el movimiento. */
+  heading: number
+  /** Tamaño del dibujo en píxeles. */
+  resolution: THREE.Vector2
+  /** Mostrar la silueta de quien queda tapado. */
+  showHidden: boolean
+}
+
 export interface Villagers {
   group: THREE.Group
-  /** heading: giro de la cámara, para elegir el sprite según cómo se ve el movimiento. */
-  update(deltaSeconds: number, heading: number): void
+  update(deltaSeconds: number, eye: Eye): void
   dispose(): void
 }
 
@@ -71,23 +85,29 @@ export function createVillagers(
   const random = createRandom(deriveSeed(site.seed, 'habitantes'))
   const walkers: Walker[] = []
   const characterNames = Object.keys(artCatalog.characters).sort()
+  const materials = createCharacterMaterials()
   let disposed = false
   const shadowGeometry = new THREE.CircleGeometry(SHADOW_RADIUS, 10).rotateX(-Math.PI / 2)
-  const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x1a1208, transparent: true, opacity: 0.4, depthWrite: false })
+  const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x1a1208, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
   for (let i = 0; i < site.villagers && walks.length > 0; i++) {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ alphaTest: 0.5 }))
-    sprite.center.set(0.5, 0)
+    const sprite = new THREE.Sprite(materials.body())
+    const hidden = new THREE.Sprite(materials.hidden())
+    for (const part of [sprite, hidden]) part.center.set(0.5, 0)
+    // Primero las siluetas: así solo tapan las construcciones, no los vecinos.
+    hidden.renderOrder = 1
+    sprite.renderOrder = 2
     const route = roundTrip([pick(walks, random), pick(walks, random)], random)
     const start = Math.floor(random() * route.length)
     sprite.position.set(route[start].x, groundAt(route[start]), route[start].z)
-    group.add(sprite)
+    group.add(sprite, hidden)
     const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial)
     shadow.scale.set(1, 1, 0.55)
     shadow.userData.flatShadow = true
     group.add(shadow)
     const walker: Walker = {
       sprite,
+      hidden,
       shadow,
       strips: provisionalStrips(random),
       current: null,
@@ -119,8 +139,9 @@ export function createVillagers(
 
   return {
     group,
-    update(deltaSeconds, heading) {
-      for (const walker of walkers) updateWalker(walker, deltaSeconds, heading, groundAt)
+    update(deltaSeconds, eye) {
+      materials.resolution.copy(eye.resolution)
+      for (const walker of walkers) updateWalker(walker, deltaSeconds, eye, groundAt)
     },
     dispose() {
       disposed = true
@@ -129,13 +150,16 @@ export function createVillagers(
       for (const walker of walkers) {
         disposeStrips(walker.strips)
         walker.sprite.material.dispose()
+        walker.hidden.material.dispose()
       }
     },
   }
 }
 
-function updateWalker(walker: Walker, dt: number, heading: number, groundAt: (point: Point) => number) {
-  const { sprite } = walker
+const viewPosition = new THREE.Vector3()
+
+function updateWalker(walker: Walker, dt: number, eye: Eye, groundAt: (point: Point) => number) {
+  const { sprite, hidden, shadow } = walker
   let moving = false
   if (walker.waiting > 0) {
     walker.waiting -= dt
@@ -155,13 +179,14 @@ function updateWalker(walker: Walker, dt: number, heading: number, groundAt: (po
       sprite.position.z += (dz / distance) * step
       sprite.position.y = groundAt({ x: sprite.position.x, z: sprite.position.z })
       // Frente o espalda y espejo según cómo lo ve la cámara, que puede estar girada.
-      const seen = screenDirection(heading, { x: dx, z: dz })
+      const seen = screenDirection(eye.heading, { x: dx, z: dz })
       walker.towardCamera = seen.towardCamera
       walker.facingRight = seen.right
     }
   }
 
-  walker.shadow.position.set(sprite.position.x, sprite.position.y + 0.004, sprite.position.z)
+  shadow.position.set(sprite.position.x, sprite.position.y + 0.004, sprite.position.z)
+  hidden.position.copy(sprite.position)
 
   const available = new Set(Object.keys(walker.strips) as AnimationName[])
   const choice = chooseAnimation(available, { moving, towardCamera: walker.towardCamera })
@@ -171,8 +196,10 @@ function updateWalker(walker: Walker, dt: number, heading: number, groundAt: (po
     walker.current = choice.name
     walker.frame = 0
     walker.frameClock = 0
-    sprite.material.map = strip.texture
-    sprite.material.needsUpdate = true
+    for (const { material } of [sprite, hidden]) {
+      material.map = strip.texture
+      material.needsUpdate = true
+    }
   }
   if (choice.stillFrame) {
     walker.frame = 0
@@ -183,17 +210,27 @@ function updateWalker(walker: Walker, dt: number, heading: number, groundAt: (po
       walker.frame = (walker.frame + 1) % strip.frames
     }
   }
-  strip.texture.repeat.set(1 / strip.frames, 1)
-  strip.texture.offset.x = walker.frame / strip.frames
   // Los personajes se dibujan mirando a la izquierda; hacia la derecha se espejan.
-  const width = SPRITE_HEIGHT * strip.aspect
-  sprite.scale.set(walker.facingRight ? -width : width, SPRITE_HEIGHT, 1)
+  // Se espeja la textura: el sprite ignora una escala negativa.
+  const mirrored = walker.facingRight
+  strip.texture.repeat.set((mirrored ? -1 : 1) / strip.frames, 1)
+  strip.texture.offset.x = (walker.frame + (mirrored ? 1 : 0)) / strip.frames
+
+  const distance = -viewPosition.copy(sprite.position).applyMatrix4(eye.camera.matrixWorldInverse).z
+  const projected = distance > 0 ? projectedPixels(SPRITE_HEIGHT, distance, eye.resolution.y, eye.camera.fov) : 0
+  const pixels = characterPixels(projected)
+  sprite.visible = shadow.visible = pixels > 0
+  hidden.visible = pixels > 0 && eye.showHidden
+  if (pixels === 0) return
+  const height = (SPRITE_HEIGHT * pixels) / projected
+  for (const part of [sprite, hidden]) part.scale.set(height * strip.aspect, height, 1)
 }
 
 function pixelated<T extends THREE.Texture>(texture: T): T {
   texture.magFilter = THREE.NearestFilter
-  texture.minFilter = THREE.NearestFilter
-  texture.generateMipmaps = false
+  // De lejos se usa una versión reducida entera, en vez de saltear píxeles.
+  texture.minFilter = THREE.NearestMipmapNearestFilter
+  texture.generateMipmaps = true
   texture.colorSpace = THREE.SRGBColorSpace
   return texture
 }
