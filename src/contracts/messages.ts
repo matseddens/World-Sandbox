@@ -6,12 +6,14 @@ export const SPEEDS = [1, 2, 4, 12] as const
 export type Speed = (typeof SPEEDS)[number]
 
 const commandSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('iniciar'), seed: z.number().int().min(0).max(0xffffffff) }),
+  z.object({ type: z.literal('iniciar'), seed: z.number().int().min(0).max(0xffffffff), player: z.string().nullable().optional() }),
   z.object({ type: z.literal('pausar') }),
   z.object({ type: z.literal('reanudar') }),
   z.object({ type: z.literal('velocidad'), monthsPerSecond: z.literal(SPEEDS) }),
   z.object({ type: z.literal('avanzar-mes') }),
   z.object({ type: z.literal('avanzar-año') }),
+  z.object({ type: z.literal('responder-evento'), eventId: z.string(), optionId: z.string() }),
+  z.object({ type: z.literal('fijar-prioridad'), priority: z.enum(['alimento', 'construccion']) }),
 ])
 
 const requestSchema = z.object({ id: z.number().int(), command: commandSchema })

@@ -1,6 +1,7 @@
 import { parseRequest, type Command, type CommandResponse, type Snapshot, type Speed, type WorkerMessage } from '../contracts/messages.ts'
 import type { Scenario } from '../contracts/scenario.ts'
 import type { WorldState } from '../contracts/state.ts'
+import { answerEvent, setPriority } from '../simulation/commands.ts'
 import { advanceMonths, createInitialState } from '../simulation/step.ts'
 
 /** Reloj: llama a `tick` cada `intervalMs` hasta que se cancela. Las pruebas usan uno manual. */
@@ -35,18 +36,24 @@ export function createSimulationHost(scenario: Scenario, publish: (message: Work
   function advance(months: number) {
     if (!state) return
     state = advanceMonths(scenario, state, months)
+    if (state.pending) schedule()
     publishSnapshot()
   }
 
   function schedule() {
     stopTicker?.()
     stopTicker = null
-    if (state && !paused) stopTicker = ticker.start(1000 / speed, () => advance(1))
+    // Con un evento sin responder el tiempo no corre, aunque la partida no esté en pausa.
+    if (state && !paused && !state.pending) stopTicker = ticker.start(1000 / speed, () => advance(1))
   }
 
   function apply(command: Command): string | null {
     if (command.type === 'iniciar') {
-      state = createInitialState(scenario, command.seed)
+      const { player = null } = command
+      if (player !== null && !scenario.factions.some((faction) => faction.id === player)) {
+        return `No existe la comunidad "${player}". Hay: ${scenario.factions.map((faction) => faction.id).join(', ')}.`
+      }
+      state = createInitialState(scenario, command.seed, player)
       paused = true
       schedule()
       publishSnapshot()
@@ -65,11 +72,20 @@ export function createSimulationHost(scenario: Scenario, publish: (message: Work
         speed = command.monthsPerSecond
         break
       case 'avanzar-mes':
-        advance(1)
-        return null
       case 'avanzar-año':
-        advance(12)
+        if (state.pending) return 'Hay un evento esperando respuesta.'
+        advance(command.type === 'avanzar-mes' ? 1 : 12)
         return null
+      case 'responder-evento':
+      case 'fijar-prioridad': {
+        const result =
+          command.type === 'responder-evento'
+            ? answerEvent(scenario, state, command.eventId, command.optionId)
+            : setPriority(scenario, state, command.priority)
+        if (!result.ok) return result.error
+        state = result.state
+        break
+      }
     }
     schedule()
     publishSnapshot()

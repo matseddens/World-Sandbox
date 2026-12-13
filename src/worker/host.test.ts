@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Command, Snapshot, WorkerMessage } from '../contracts/messages.ts'
 import { loadIslaDelMuroScenario } from '../scenarios/isla-del-muro/index.ts'
+import { fixtureScenario } from '../simulation/fixture.ts'
 import { createSimulationHost, type Ticker } from './host.ts'
 
-const scenario = loadIslaDelMuroScenario()
+const island = loadIslaDelMuroScenario()
 
 /** Reloj manual: la prueba decide cuándo pasa un intervalo. */
 function manualTicker() {
@@ -28,7 +29,7 @@ function manualTicker() {
   }
 }
 
-function setup() {
+function setup(scenario = island) {
   const messages: WorkerMessage[] = []
   const clock = manualTicker()
   const host = createSimulationHost(scenario, (message) => messages.push(message), clock.ticker)
@@ -145,5 +146,77 @@ describe('host de la simulación', () => {
     expect(last().state.month).toBe(0)
     expect(last().state.seed).toBe(6)
     expect(clock.intervalMs).toBeNull()
+  })
+})
+
+describe('host con jugador', () => {
+  /** Un evento para cada comunidad, en el mes 3 y cada 10 meses. */
+  const scenario = fixtureScenario((raw) =>
+    Object.assign(raw, {
+      sorteo: { comun: 1, raro: 0 },
+      eventos: [
+        {
+          id: 'lluvia', toca: 'comunidad', cuando: { dato: 'mes', mayor: 2 }, peso: 1, pausa: 10, texto: 'Llueve.',
+          opciones: [{ id: 'si', texto: 'Sí.', relato: 'Sí.', efectos: [] }, { id: 'no', texto: 'No.', relato: 'No.', efectos: [] }],
+        },
+      ],
+    }),
+  )
+  const answer: Command = { type: 'responder-evento', eventId: 'lluvia', optionId: 'si' }
+
+  it('el reloj espera la respuesta y después sigue solo', () => {
+    const { send, last, clock } = setup(scenario)
+    send({ type: 'iniciar', seed: 5, player: 'norte' })
+    send({ type: 'reanudar' })
+    clock.tick(8)
+    expect(last().state.month).toBe(3)
+    expect(last().state.pending?.eventId).toBe('lluvia')
+    expect(last().paused).toBe(false)
+    expect(clock.intervalMs).toBeNull()
+
+    expect(send(answer).ok).toBe(true)
+    clock.tick(2)
+    expect(last().state.month).toBe(5)
+  })
+
+  it('si estaba en pausa, responder no lo hace correr', () => {
+    const { send, clock } = setup(scenario)
+    send({ type: 'iniciar', seed: 5, player: 'norte' })
+    send({ type: 'avanzar-año' })
+    send(answer)
+    expect(clock.intervalMs).toBeNull()
+  })
+
+  it('avanzar un año se corta en el evento, y no se puede avanzar sin responder', () => {
+    const { send, last } = setup(scenario)
+    send({ type: 'iniciar', seed: 5, player: 'norte' })
+    send({ type: 'avanzar-año' })
+    expect(last().state.month).toBe(3)
+    expect(send({ type: 'avanzar-mes' })).toMatchObject({ ok: false, error: 'Hay un evento esperando respuesta.' })
+    expect(send({ type: 'avanzar-año' })).toMatchObject({ ok: false, error: 'Hay un evento esperando respuesta.' })
+    expect(last().state.month).toBe(3)
+  })
+
+  it('una respuesta inválida devuelve el motivo y no publica nada', () => {
+    const { send, messages } = setup(scenario)
+    send({ type: 'iniciar', seed: 5, player: 'norte' })
+    const count = messages.length
+    expect(send(answer)).toMatchObject({ ok: false, error: 'No hay ningún evento esperando respuesta.' })
+    expect(messages).toHaveLength(count)
+  })
+
+  it('fija la prioridad de quien juega', () => {
+    const { send, last } = setup(scenario)
+    send({ type: 'iniciar', seed: 5, player: 'norte' })
+    send({ type: 'fijar-prioridad', priority: 'construccion' })
+    expect(last().state.factions[0].priority).toBe('construccion')
+  })
+
+  it('no inicia con una comunidad que no existe y conserva la partida anterior', () => {
+    const { send, last } = setup(scenario)
+    send({ type: 'iniciar', seed: 5 })
+    send({ type: 'avanzar-mes' })
+    expect(send({ type: 'iniciar', seed: 6, player: 'luna' })).toMatchObject({ ok: false, error: 'No existe la comunidad "luna". Hay: norte, sur.' })
+    expect(last().state).toMatchObject({ seed: 5, month: 1 })
   })
 })
