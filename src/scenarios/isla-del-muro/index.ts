@@ -2,6 +2,7 @@ import { validateWorldMap, type WorldMap } from '../../contracts/map.ts'
 import { validateScenario, type Scenario } from '../../contracts/scenario.ts'
 import type { LandscapeSpec } from '../../contracts/landscape.ts'
 import type { VillageSite } from '../../contracts/village.ts'
+import eventosJson from './eventos.json' with { type: 'json' }
 import familiasJson from './familias.json' with { type: 'json' }
 import mapJson from './map.json' with { type: 'json' }
 import rasgosJson from './rasgos.json' with { type: 'json' }
@@ -27,12 +28,14 @@ const sources = {
   recuerdos: 'rasgos.json',
   conexiones: 'rasgos.json',
   secretos: 'rasgos.json',
+  eventos: 'eventos.json',
+  sorteo: 'eventos.json',
 }
 
 /** Escenario de la isla del muro: une sus archivos y los valida juntos. */
 export function loadIslaDelMuroScenario(): Scenario {
   const factions = scenarioJson.factions.map((faction) => ({ ...faction, ...familias[faction.id] }))
-  const result = validateScenario({ ...scenarioJson, ...rasgosJson, factions, map: mapJson }, sources)
+  const result = validateScenario({ ...scenarioJson, ...rasgosJson, ...eventosJson, factions, map: mapJson }, sources)
   if (!result.ok) {
     throw new Error(`El escenario de la isla del muro no es válido:\n${result.errors.join('\n')}`)
   }

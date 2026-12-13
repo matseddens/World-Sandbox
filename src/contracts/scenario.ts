@@ -15,6 +15,7 @@ import {
   vocabularySchema,
   type TextKey,
 } from './community.ts'
+import { checkEvents, drawSchema, eventSchema, type Path, type Report } from './events.ts'
 import { validateWorldMap, type ValidationResult, type WorldMap } from './map.ts'
 
 /** Versión del formato de escenario. Un cambio requiere migración o rechazo explícito (BLUEPRINT). */
@@ -93,6 +94,8 @@ const scenarioSchema = z.object({
   relevo: generationSchema,
   politica: policySchema,
   secretos: z.array(secretSchema),
+  eventos: z.array(eventSchema),
+  sorteo: drawSchema,
   factions: z.array(factionSchema).min(1),
   rules: rulesSchema,
 })
@@ -100,9 +103,6 @@ const scenarioSchema = z.object({
 export type ScenarioFaction = z.infer<typeof factionSchema>
 export type ScenarioRules = z.infer<typeof rulesSchema>
 export type Scenario = Omit<z.infer<typeof scenarioSchema>, 'map'> & { map: WorldMap }
-
-type Path = readonly (string | number)[]
-type Report = (path: Path, message: string) => void
 
 /**
  * Valida un escenario leído de JSON: la forma, el mapa con su propio
@@ -133,6 +133,7 @@ export function validateScenario(input: unknown, sources: Record<string, string>
   checkFactions(scenario, report)
   checkDeclarations(scenario, report)
   checkGroups(scenario, report)
+  checkEvents(scenario, report)
   return errors.length === 0 ? { ok: true, value: scenario } : { ok: false, errors }
 }
 

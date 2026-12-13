@@ -76,6 +76,8 @@ export function rawFixture() {
     },
     relevo: { cadaAños: 10, acercamiento: 0.3, azar: 2, desgasteVinculos: 0.2, reavivadoAños: 3 },
     politica: { pesoLider: 0.6, azar: 0.3, reservaComoda: 4, construccion: { firmeza: 0.2 } as Record<string, number> },
+    eventos: [] as unknown[],
+    sorteo: { comun: 0.3, raro: 0.01 },
     secretos: [{ id: 'cortaron-la-soga', texto: 'Cortaron la soga.' }],
     factions: [
       {
@@ -116,6 +118,49 @@ export function rawFixture() {
       starvation: 0.25,
     },
   }
+}
+
+/** El ejemplo del diseño: aparece comida escondida y hay que decidir. */
+export function depositEvents() {
+  return [
+    {
+      id: 'deposito-descubierto',
+      toca: 'grupo',
+      cuando: {
+        todas: [
+          { dato: 'grupo.reserva', mayor: 20 },
+          { dato: 'comunidad.meses-de-comida', menor: 2 },
+        ],
+      },
+      peso: 4,
+      pausa: 36,
+      texto: 'Encontraron comida escondida en lo de {grupo}. {lider} tiene que decidir.',
+      opciones: [
+        {
+          id: 'perdonar',
+          texto: 'Que devuelvan la mitad y no se hable más.',
+          relato: '{grupo} devuelve la mitad de lo escondido.',
+          afines: { avaricia: 0.4, firmeza: -0.6 },
+          efectos: [{ 'pasar-reserva': 0.5 }, { vinculo: 'lider', cambia: 15 }, { programar: 'deuda-de-honor', 'en-meses': [12, 60] }],
+        },
+        {
+          id: 'echarlos',
+          texto: 'Que se vayan.',
+          relato: '{comunidad} echa a {grupo}.',
+          afines: { firmeza: 0.8 },
+          efectos: [{ irse: 'grupo' }, { rasgo: 'firmeza', de: 'comunidad', cambia: 5 }],
+        },
+      ],
+    },
+    {
+      id: 'deuda-de-honor',
+      toca: 'grupo',
+      peso: 0,
+      pausa: 0,
+      texto: '{grupo} quiere pagar lo que debe.',
+      opciones: [{ id: 'aceptar', texto: 'Aceptar.', relato: '{grupo} salda su deuda.', efectos: [{ 'meses-de-comida': 0.5 }] }],
+    },
+  ]
 }
 
 export type RawFixture = ReturnType<typeof rawFixture>
