@@ -5,17 +5,44 @@
  */
 export const STATE_SCHEMA_VERSION = 2
 
+export type Priority = 'alimento' | 'construccion'
+
+/** Un grupo: familia, clan o cuadrilla, según el escenario. */
+export interface GroupState {
+  id: string
+  name: string
+  members: number
+  /** Rasgo → valor de 0 a 100. */
+  traits: Record<string, number>
+  /** Recuerdo → interpretación → puntos; cada recuerdo suma 100. */
+  memories: Record<string, Record<string, number>>
+  /** Grupo de su comunidad u otra comunidad → vínculo de −100 a 100. */
+  bonds: Record<string, number>
+  /** Comida escondida del depósito común. */
+  reserve: number
+  secret: string | null
+  marks: string[]
+  /** Rasgo, recuerdo o vínculo → último mes en que un evento lo movió. */
+  stirred: Record<string, number>
+}
+
 export interface FactionState {
   id: string
-  population: number
-  /** Alimento guardado, en raciones de una persona por mes. */
+  groups: GroupState[]
+  /** Depósito común, en raciones de una persona por mes. */
   food: number
   houses: number
   /** Trabajo acumulado para la próxima casa, en personas por mes. */
   buildProgress: number
+  priority: Priority
+  /** Último mes con muertes por hambre. */
+  hungerMonth: number | null
+  marks: string[]
+  /** Cuántos grupos nuevos se formaron: da nombre e ID al próximo. */
+  nextGroup: number
 }
 
-export type HistoryKind = 'desembarco' | 'casa' | 'hambre'
+export type HistoryKind = 'llegada' | 'vivienda' | 'hambre' | 'division' | 'extincion' | 'vacia'
 
 /** Entrada del historial. El ID es estable: un guardado no vuelve a dispararla. */
 export interface HistoryEntry {
@@ -24,11 +51,24 @@ export interface HistoryEntry {
   kind: HistoryKind
   factionId: string
   text: string
+  groupId?: string
+}
+
+export interface FactionSummary {
+  id: string
+  population: number
+  groups: number
+  food: number
+  houses: number
+  traits: Record<string, number>
+  memories: Record<string, Record<string, number>>
+  /** Vínculo medio hacia las otras comunidades; null si no hay otras. */
+  bondToOthers: number | null
 }
 
 export interface YearSummary {
   year: number
-  factions: { id: string; population: number; food: number; houses: number }[]
+  factions: FactionSummary[]
 }
 
 export interface WorldState {

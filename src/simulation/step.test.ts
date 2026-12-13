@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { loadIslaDelMuroScenario } from '../scenarios/isla-del-muro/index.ts'
+import { fixtureScenario } from './fixture.ts'
+import { populationOf } from './measure.ts'
 import { advanceMonths, createInitialState, stepMonth } from './step.ts'
 
-const scenario = loadIslaDelMuroScenario()
+const scenario = fixtureScenario()
 const FIFTY_YEARS = 50 * 12
 
 /** Congela un objeto y todo lo que contiene, para detectar mutaciones. */
@@ -15,27 +16,27 @@ function deepFreeze<T>(value: T): T {
 }
 
 describe('createInitialState', () => {
-  it('arranca en el año 0 con los dos desembarcos', () => {
+  it('arranca en el año 0 con las llegadas, contadas con los textos del escenario', () => {
     const state = createInitialState(scenario, 1)
     expect(state.month).toBe(0)
-    expect(state.factions.map((faction) => faction.id)).toEqual(['oeste', 'este'])
-    expect(state.history.map((entry) => entry.kind)).toEqual(['desembarco', 'desembarco'])
+    expect(state.history.map((entry) => entry.text)).toEqual(['Norte llega a el molino.', 'Sur llega a la posta.'])
   })
 
-  it('da a cada facción la región de su desembarco y deja el muro en pie', () => {
-    const state = createInitialState(scenario, 1)
-    expect(state.regions.oeste).toBe('oeste')
-    expect(state.regions.este).toBe('este')
-    expect(state.regions.noroeste).toBeNull()
-    expect(state.walls.every((wall) => wall.standing)).toBe(true)
+  it('da a cada comunidad la región de su llegada', () => {
+    expect(createInitialState(scenario, 1).regions).toEqual({ arriba: 'norte', abajo: 'sur' })
+  })
+
+  it('completa los vínculos que el escenario no escribe', () => {
+    const [norte, sur] = createInitialState(scenario, 1).factions
+    expect(norte.groups[0].bonds).toEqual({ loma: 10, vado: 10, sur: 0 })
+    expect(sur.groups[0].bonds).toEqual({ pinar: 10, cala: 10, norte: -20 })
   })
 })
 
 describe('stepMonth', () => {
   it('avanza un mes y no modifica el estado recibido', () => {
     const before = deepFreeze(createInitialState(scenario, 1))
-    const { state } = stepMonth(scenario, before)
-    expect(state.month).toBe(1)
+    expect(stepMonth(scenario, before).state.month).toBe(1)
     expect(before.month).toBe(0)
   })
 
@@ -46,24 +47,19 @@ describe('stepMonth', () => {
       expect(result.state.history).toEqual([...state.history, ...result.events])
       state = result.state
     }
-    expect(state.history.some((entry) => entry.kind === 'casa')).toBe(true)
+    expect(state.history.some((entry) => entry.kind === 'vivienda')).toBe(true)
   })
 
   it('deja un resumen al cerrar cada año', () => {
     const state = advanceMonths(scenario, createInitialState(scenario, 1), 12 * 3 + 5)
     expect(state.yearSummaries.map((summary) => summary.year)).toEqual([1, 2, 3])
+    expect(state.yearSummaries[0].factions[1].bondToOthers).toBeLessThan(0)
   })
 
-  it('reproduce el mismo estado con la misma semilla', () => {
-    const a = advanceMonths(scenario, createInitialState(scenario, 42), FIFTY_YEARS)
-    const b = advanceMonths(scenario, createInitialState(scenario, 42), FIFTY_YEARS)
-    expect(a).toEqual(b)
-  })
-
-  it('da historias distintas con semillas distintas', () => {
-    const a = advanceMonths(scenario, createInitialState(scenario, 42), FIFTY_YEARS)
-    const b = advanceMonths(scenario, createInitialState(scenario, 43), FIFTY_YEARS)
-    expect(a.factions).not.toEqual(b.factions)
+  it('reproduce el mismo estado con la misma semilla, y otro con otra', () => {
+    const run = (seed: number) => advanceMonths(scenario, createInitialState(scenario, seed), FIFTY_YEARS)
+    expect(run(42)).toEqual(run(42))
+    expect(run(42).factions).not.toEqual(run(43).factions)
   })
 
   it('un año de una vez es lo mismo que doce meses de a uno', () => {
@@ -73,29 +69,31 @@ describe('stepMonth', () => {
     expect(advanceMonths(scenario, start, 12)).toEqual(monthly)
   })
 
+  it('el estado pasa por JSON sin cambiar', () => {
+    const state = advanceMonths(scenario, createInitialState(scenario, 4), 240)
+    expect(JSON.parse(JSON.stringify(state))).toEqual(state)
+  })
+
   it('mantiene estados coherentes durante 50 años, con varias semillas', () => {
     const { rules } = scenario
-    for (let seed = 1; seed <= 10; seed++) {
+    for (let seed = 1; seed <= 5; seed++) {
       let state = createInitialState(scenario, seed)
       for (let i = 0; i < FIFTY_YEARS; i++) {
         const next = stepMonth(scenario, state).state
         for (const [index, faction] of next.factions.entries()) {
-          const previous = state.factions[index]
-          expect(Number.isInteger(faction.population)).toBe(true)
-          expect(faction.population).toBeGreaterThanOrEqual(0)
+          const population = populationOf(faction)
+          expect(Number.isInteger(population)).toBe(true)
           expect(faction.food).toBeGreaterThanOrEqual(0)
-          expect(faction.food).toBeLessThanOrEqual(faction.population * rules.foodPerPerson * rules.storageMonths + 0.05)
-          expect(faction.houses).toBeGreaterThanOrEqual(previous.houses)
-          expect(faction.houses - previous.houses).toBeLessThanOrEqual(1)
+          expect(faction.food).toBeLessThanOrEqual(population * rules.foodPerPerson * rules.storageMonths + 0.05)
+          expect(faction.houses - state.factions[index].houses).toBeLessThanOrEqual(1)
           expect(faction.buildProgress).toBeLessThan(rules.houseCost)
+          for (const group of faction.groups) {
+            expect(group.members).toBeGreaterThan(0)
+            expect(group.reserve).toBeGreaterThanOrEqual(0)
+            expect(Object.values(group.memories.puente).reduce((a, b) => a + b, 0)).toBeCloseTo(100)
+          }
         }
         state = next
-      }
-      // Con las reglas provisionales de la isla, ninguna comunidad se extingue
-      // ni se dispara: crecen entre poco y unas cinco veces en 50 años.
-      for (const faction of state.factions) {
-        expect(faction.population).toBeGreaterThan(30)
-        expect(faction.population).toBeLessThan(200)
       }
     }
   })

@@ -1,0 +1,47 @@
+{
+  "rasgos": [
+    {"id": "fe", "nombre": "Fe", "bajo": "Descreídos", "alto": "Devotos de la montaña", "reposo": 50, "desgaste": 0.1},
+    {
+      "id": "rencor",
+      "nombre": "Rencor",
+      "bajo": "En paz con el pasado",
+      "alto": "Lo tienen presente",
+      "reposo": 20,
+      "desgaste": 0.35
+    },
+    {"id": "apertura", "nombre": "Apertura", "bajo": "Encerrados", "alto": "Curiosos", "reposo": 50, "desgaste": 0.05},
+    {
+      "id": "lealtad",
+      "nombre": "Lealtad",
+      "bajo": "Cada uno por su lado",
+      "alto": "Todos juntos",
+      "reposo": 50,
+      "desgaste": 0.05
+    },
+    {"id": "codicia", "nombre": "Codicia", "bajo": "Comparten", "alto": "Guardan", "reposo": 50, "desgaste": 0.05},
+    {"id": "coraje", "nombre": "Coraje", "bajo": "Prudentes", "alto": "Arriesgados", "reposo": 50, "desgaste": 0.05}
+  ],
+  "recuerdos": [
+    {
+      "id": "cataclismo",
+      "pregunta": "¿Quién tuvo la culpa del cataclismo?",
+      "interpretaciones": [
+        {"id": "otra-tribu", "nombre": "La otra tribu"},
+        {"id": "dios", "nombre": "El Dios de la montaña"},
+        {"id": "nosotros", "nombre": "Nosotros"}
+      ],
+      "desgaste": 0.3
+    }
+  ],
+  "conexiones": [
+    {"rasgo": "fe", "palanca": "gasto-ritual", "en0": 0, "en100": 0.08},
+    {"rasgo": "codicia", "palanca": "desvio", "en0": 0, "en100": 0.25},
+    {"rasgo": "lealtad", "palanca": "apoyo-lider", "en0": -20, "en100": 20},
+    {"rasgo": "lealtad", "palanca": "division", "en0": -3, "en100": 3}
+  ],
+  "secretos": [
+    {"id": "bodega-cerrada", "texto": "En la huida cargaron sus bienes y dejaron gente en la orilla."},
+    {"id": "lo-vieron-venir", "texto": "Supieron antes que nadie que venía el desastre y se callaron."},
+    {"id": "sangre-mezclada", "texto": "Tienen un antepasado de la otra tribu."}
+  ]
+}

@@ -1,6 +1,7 @@
 import { SPEEDS, type Speed } from '../contracts/messages.ts'
 import type { Scenario } from '../contracts/scenario.ts'
 import { monthOfYear, yearOf } from '../contracts/state.ts'
+import { populationOf } from '../simulation/measure.ts'
 import type { Simulation } from './useSimulation.ts'
 
 const SPEED_LABELS: Record<Speed, string> = { 1: '×1', 2: '×2', 4: '×4', 12: '×12' }
@@ -59,8 +60,8 @@ export function TimePanel({ scenario, simulation }: { scenario: Scenario; simula
           <tr>
             <th scope="col">Comunidad</th>
             <th scope="col">Gente</th>
-            <th scope="col">Alimento</th>
-            <th scope="col">Casas</th>
+            <th scope="col">{scenario.vocabulario.recurso}</th>
+            <th scope="col">{scenario.vocabulario.viviendas}</th>
           </tr>
         </thead>
         <tbody>
@@ -72,7 +73,7 @@ export function TimePanel({ scenario, simulation }: { scenario: Scenario; simula
                   <span className="time__swatch" style={{ background: info?.color }} />
                   {info?.name ?? faction.id}
                 </th>
-                <td>{faction.population}</td>
+                <td>{populationOf(faction)}</td>
                 <td>{Math.floor(faction.food)}</td>
                 <td>{faction.houses}</td>
               </tr>

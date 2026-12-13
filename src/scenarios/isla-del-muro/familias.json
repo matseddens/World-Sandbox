@@ -1,0 +1,145 @@
+{
+  "oeste": {
+    "grupos": [
+      {
+        "id": "tornel",
+        "nombre": "Tornel",
+        "miembros": 6,
+        "rasgos": {"fe": 45, "rencor": 70, "apertura": 35, "lealtad": 75, "codicia": 35, "coraje": 80},
+        "recuerdos": {"cataclismo": {"otra-tribu": 75, "dios": 23, "nosotros": 2}},
+        "vinculos": {"este": -70}
+      },
+      {
+        "id": "brasca",
+        "nombre": "Brasca",
+        "miembros": 5,
+        "rasgos": {"fe": 80, "rencor": 55, "apertura": 25, "lealtad": 65, "codicia": 30, "coraje": 45},
+        "recuerdos": {"cataclismo": {"otra-tribu": 40, "dios": 58, "nosotros": 2}},
+        "vinculos": {"este": -55}
+      },
+      {
+        "id": "ulmar",
+        "nombre": "Ulmar",
+        "miembros": 5,
+        "rasgos": {"fe": 40, "rencor": 60, "apertura": 45, "lealtad": 40, "codicia": 75, "coraje": 50},
+        "recuerdos": {"cataclismo": {"otra-tribu": 70, "dios": 28, "nosotros": 2}},
+        "vinculos": {"este": -60},
+        "secreto": "bodega-cerrada"
+      },
+      {
+        "id": "veder",
+        "nombre": "Veder",
+        "miembros": 5,
+        "rasgos": {"fe": 55, "rencor": 85, "apertura": 20, "lealtad": 60, "codicia": 45, "coraje": 65},
+        "recuerdos": {"cataclismo": {"otra-tribu": 88, "dios": 11, "nosotros": 1}},
+        "vinculos": {"este": -85}
+      },
+      {
+        "id": "hosk",
+        "nombre": "Hosk",
+        "miembros": 4,
+        "rasgos": {"fe": 50, "rencor": 35, "apertura": 75, "lealtad": 50, "codicia": 40, "coraje": 60},
+        "recuerdos": {"cataclismo": {"otra-tribu": 50, "dios": 42, "nosotros": 8}},
+        "vinculos": {"este": -35},
+        "secreto": "sangre-mezclada"
+      },
+      {
+        "id": "rauda",
+        "nombre": "Rauda",
+        "miembros": 5,
+        "rasgos": {"fe": 60, "rencor": 60, "apertura": 40, "lealtad": 70, "codicia": 25, "coraje": 40},
+        "recuerdos": {"cataclismo": {"otra-tribu": 60, "dios": 38, "nosotros": 2}},
+        "vinculos": {"este": -60}
+      }
+    ],
+    "nombresGrupos": [
+      "Askel",
+      "Dunar",
+      "Morva",
+      "Trenk",
+      "Olden",
+      "Rusk",
+      "Halvar",
+      "Beren",
+      "Kolda",
+      "Siga",
+      "Norrin",
+      "Esker",
+      "Vastel",
+      "Grima",
+      "Tulk",
+      "Orsk"
+    ]
+  },
+  "este": {
+    "grupos": [
+      {
+        "id": "saire",
+        "nombre": "Sairé",
+        "miembros": 6,
+        "rasgos": {"fe": 85, "rencor": 50, "apertura": 40, "lealtad": 70, "codicia": 30, "coraje": 50},
+        "recuerdos": {"cataclismo": {"otra-tribu": 35, "dios": 63, "nosotros": 2}},
+        "vinculos": {"oeste": -50}
+      },
+      {
+        "id": "omba",
+        "nombre": "Omba",
+        "miembros": 5,
+        "rasgos": {"fe": 60, "rencor": 75, "apertura": 30, "lealtad": 80, "codicia": 35, "coraje": 75},
+        "recuerdos": {"cataclismo": {"otra-tribu": 78, "dios": 20, "nosotros": 2}},
+        "vinculos": {"oeste": -75}
+      },
+      {
+        "id": "luane",
+        "nombre": "Luané",
+        "miembros": 5,
+        "rasgos": {"fe": 65, "rencor": 40, "apertura": 70, "lealtad": 55, "codicia": 35, "coraje": 55},
+        "recuerdos": {"cataclismo": {"otra-tribu": 45, "dios": 47, "nosotros": 8}},
+        "vinculos": {"oeste": -40}
+      },
+      {
+        "id": "tuma",
+        "nombre": "Tuma",
+        "miembros": 5,
+        "rasgos": {"fe": 50, "rencor": 65, "apertura": 35, "lealtad": 45, "codicia": 70, "coraje": 45},
+        "recuerdos": {"cataclismo": {"otra-tribu": 68, "dios": 30, "nosotros": 2}},
+        "vinculos": {"oeste": -65}
+      },
+      {
+        "id": "nerei",
+        "nombre": "Nerei",
+        "miembros": 4,
+        "rasgos": {"fe": 70, "rencor": 55, "apertura": 50, "lealtad": 60, "codicia": 40, "coraje": 35},
+        "recuerdos": {"cataclismo": {"otra-tribu": 50, "dios": 47, "nosotros": 3}},
+        "vinculos": {"oeste": -55},
+        "secreto": "lo-vieron-venir"
+      },
+      {
+        "id": "caiu",
+        "nombre": "Caiú",
+        "miembros": 5,
+        "rasgos": {"fe": 55, "rencor": 80, "apertura": 45, "lealtad": 50, "codicia": 45, "coraje": 70},
+        "recuerdos": {"cataclismo": {"otra-tribu": 82, "dios": 17, "nosotros": 1}},
+        "vinculos": {"oeste": -80}
+      }
+    ],
+    "nombresGrupos": [
+      "Ibaré",
+      "Nuara",
+      "Soé",
+      "Tiané",
+      "Murú",
+      "Pariá",
+      "Oyá",
+      "Kemé",
+      "Urué",
+      "Baíra",
+      "Lomé",
+      "Anahú",
+      "Ceibá",
+      "Yorú",
+      "Iteré",
+      "Maué"
+    ]
+  }
+}

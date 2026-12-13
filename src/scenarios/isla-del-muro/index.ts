@@ -2,7 +2,9 @@ import { validateWorldMap, type WorldMap } from '../../contracts/map.ts'
 import { validateScenario, type Scenario } from '../../contracts/scenario.ts'
 import type { LandscapeSpec } from '../../contracts/landscape.ts'
 import type { VillageSite } from '../../contracts/village.ts'
+import familiasJson from './familias.json' with { type: 'json' }
 import mapJson from './map.json' with { type: 'json' }
+import rasgosJson from './rasgos.json' with { type: 'json' }
 import scenarioJson from './scenario.json' with { type: 'json' }
 
 /** Mapa de la isla del muro, validado contra el contrato de mapa. */
@@ -14,9 +16,22 @@ export function loadIslaDelMuroMap(): WorldMap {
   return result.value
 }
 
-/** Escenario de la isla del muro: mapa, facciones y reglas, validado. */
+const familias: Record<string, object> = familiasJson
+
+/** De qué archivo sale cada parte, para nombrarlo cuando algo está mal escrito. */
+const sources = {
+  'factions.*.grupos': 'familias.json',
+  'factions.*.nombresGrupos': 'familias.json',
+  rasgos: 'rasgos.json',
+  recuerdos: 'rasgos.json',
+  conexiones: 'rasgos.json',
+  secretos: 'rasgos.json',
+}
+
+/** Escenario de la isla del muro: une sus archivos y los valida juntos. */
 export function loadIslaDelMuroScenario(): Scenario {
-  const result = validateScenario({ ...scenarioJson, map: mapJson })
+  const factions = scenarioJson.factions.map((faction) => ({ ...faction, ...familias[faction.id] }))
+  const result = validateScenario({ ...scenarioJson, ...rasgosJson, factions, map: mapJson }, sources)
   if (!result.ok) {
     throw new Error(`El escenario de la isla del muro no es válido:\n${result.errors.join('\n')}`)
   }
