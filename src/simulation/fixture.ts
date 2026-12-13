@@ -43,6 +43,10 @@ export function rawFixture() {
         division: 'De los {grupo} salen los {otro}.',
         extincion: 'No queda nadie de los {grupo}.',
         vacia: '{comunidad} queda vacía.',
+        asume: '{lider} ({grupo}) conduce {comunidad}.',
+        muere: 'Muere {lider} a los {edad}.',
+        depuesto: '{comunidad} deja de seguir a {lider}.',
+        relevo: 'Cambia la generación en {comunidad}.',
       } as Record<string, string>,
     },
     rasgos: [
@@ -63,6 +67,15 @@ export function rawFixture() {
     ],
     conexiones: [{ rasgo: 'avaricia', palanca: 'desvio', en0: 0, en100: 0.3 }],
     grupos: { dividirCon: 14, vinculoHermano: 50, vinculoInicial: 10 },
+    lider: {
+      rasgos: ['firmeza'],
+      edadInicial: [30, 40] as [number, number],
+      mortalidad: [{ desde: 0, anual: 0 }, { desde: 60, anual: 0.3 }],
+      apoyoMinimo: -10,
+      mesesSinApoyo: 6,
+    },
+    relevo: { cadaAños: 10, acercamiento: 0.3, azar: 2, desgasteVinculos: 0.2, reavivadoAños: 3 },
+    politica: { pesoLider: 0.6, azar: 0.3, reservaComoda: 4, construccion: { firmeza: 0.2 } as Record<string, number> },
     secretos: [{ id: 'cortaron-la-soga', texto: 'Cortaron la soga.' }],
     factions: [
       {
@@ -72,6 +85,7 @@ export function rawFixture() {
         color: '#aa5533',
         start: { food: 72, houses: 5 },
         nombresGrupos: ['Ladera', 'Cumbre'],
+        nombresLider: ['Ana', 'Beto', 'Ciro'],
         grupos: [group('rio', 'Río', 0, 60), group('loma', 'Loma', 100, 40, { secreto: 'cortaron-la-soga' }), group('vado', 'Vado', 50, 50)],
       },
       {
@@ -81,6 +95,7 @@ export function rawFixture() {
         color: '#3355aa',
         start: { food: 72, houses: 5 },
         nombresGrupos: ['Orilla', 'Playa'],
+        nombresLider: ['Dina', 'Elio', 'Fede'],
         grupos: [group('cerro', 'Cerro', 30, 70, { vinculos: { norte: -20 } }), group('pinar', 'Pinar', 60, 30), group('cala', 'Cala', 40, 50)],
       },
     ],

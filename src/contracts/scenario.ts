@@ -1,10 +1,13 @@
 import { z } from 'zod'
 import es from 'zod/v4/locales/es.js'
 import {
+  generationSchema,
   groupRulesSchema,
   groupSchema,
+  leaderSchema,
   leverLinkSchema,
   memorySchema,
+  policySchema,
   secretSchema,
   TEXT_SLOTS,
   traitSchema,
@@ -39,6 +42,7 @@ const factionSchema = z.object({
   grupos: z.array(groupSchema).min(1),
   /** Nombres para los grupos que se forman al dividirse otro, en orden. */
   nombresGrupos: z.array(z.string().min(1)),
+  nombresLider: z.array(z.string().min(1)).min(1),
 })
 
 /**
@@ -85,6 +89,9 @@ const scenarioSchema = z.object({
   recuerdos: z.array(memorySchema),
   conexiones: z.array(leverLinkSchema),
   grupos: groupRulesSchema,
+  lider: leaderSchema,
+  relevo: generationSchema,
+  politica: policySchema,
   secretos: z.array(secretSchema),
   factions: z.array(factionSchema).min(1),
   rules: rulesSchema,
@@ -167,9 +174,18 @@ function checkDeclarations(scenario: Scenario, report: Report) {
   unique(scenario.secretos, ['secretos'])
   scenario.recuerdos.forEach((memory, i) => unique(memory.interpretaciones, ['recuerdos', i, 'interpretaciones']))
 
+  const isTrait = (id: string) => scenario.rasgos.some((trait) => trait.id === id)
   scenario.conexiones.forEach((link, i) => {
-    if (!scenario.rasgos.some((trait) => trait.id === link.rasgo)) report(['conexiones', i, 'rasgo'], `rasgo sin declarar "${link.rasgo}"`)
+    if (!isTrait(link.rasgo)) report(['conexiones', i, 'rasgo'], `rasgo sin declarar "${link.rasgo}"`)
   })
+  scenario.lider.rasgos.forEach((trait, i) => {
+    if (!isTrait(trait)) report(['lider', 'rasgos', i], `rasgo sin declarar "${trait}"`)
+  })
+  for (const trait of Object.keys(scenario.politica.construccion)) {
+    if (!isTrait(trait)) report(['politica', 'construccion', trait], 'rasgo sin declarar')
+  }
+  const [youngest, oldest] = scenario.lider.edadInicial
+  if (youngest > oldest) report(['lider', 'edadInicial'], 'la primera edad tiene que ser la menor')
 
   for (const key of Object.keys(TEXT_SLOTS) as TextKey[]) {
     for (const slot of unknownSlots(scenario.vocabulario.textos[key], TEXT_SLOTS[key])) {

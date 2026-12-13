@@ -26,6 +26,14 @@ export interface GroupState {
   stirred: Record<string, number>
 }
 
+export interface LeaderState {
+  name: string
+  /** Negativo si nació antes de que empiece la historia. */
+  bornMonth: number
+  /** El grupo del que sale; su carácter es el de ese grupo. */
+  groupId: string
+}
+
 export interface FactionState {
   id: string
   groups: GroupState[]
@@ -35,6 +43,11 @@ export interface FactionState {
   /** Trabajo acumulado para la próxima casa, en personas por mes. */
   buildProgress: number
   priority: Priority
+  leader: LeaderState | null
+  /** Meses seguidos con poco apoyo al líder. */
+  lowSupportMonths: number
+  /** Nombres de líder ya usados; el último es el más reciente. */
+  usedNames: string[]
   /** Último mes con muertes por hambre. */
   hungerMonth: number | null
   marks: string[]
@@ -42,7 +55,18 @@ export interface FactionState {
   nextGroup: number
 }
 
-export type HistoryKind = 'llegada' | 'vivienda' | 'hambre' | 'division' | 'extincion' | 'vacia'
+export type HistoryKind = 'llegada' | 'vivienda' | 'hambre' | 'division' | 'extincion' | 'vacia' | 'asume' | 'muere' | 'depuesto' | 'relevo'
+
+/** Algo que se decidió durante la partida. Con la semilla y esta lista se puede repetir igual. */
+export interface Decision {
+  month: number
+  factionId: string
+  by: 'jugador' | 'politica' | 'guion'
+  kind: 'evento' | 'prioridad'
+  eventId?: string
+  optionId?: string
+  priority?: Priority
+}
 
 /** Entrada del historial. El ID es estable: un guardado no vuelve a dispararla. */
 export interface HistoryEntry {
@@ -81,6 +105,7 @@ export interface WorldState {
   /** Propietario de cada región, o null si nadie la ocupa. */
   regions: Record<string, string | null>
   walls: { id: string; standing: boolean }[]
+  decisions: Decision[]
   history: HistoryEntry[]
   yearSummaries: YearSummary[]
 }

@@ -1,35 +1,24 @@
 import type { Scenario } from '../contracts/scenario.ts'
 import type { FactionState, GroupState, HistoryEntry } from '../contracts/state.ts'
+import { historyEntry } from './history.ts'
 import { leverValue } from './levers.ts'
 import { round1 } from './measure.ts'
-import { fillText } from './text.ts'
 
 /** Los grupos sin gente se extinguen y los grandes se parten en dos. */
 export function stepGroups(scenario: Scenario, faction: FactionState, month: number): { faction: FactionState; entries: HistoryEntry[] } {
   const entries: HistoryEntry[] = []
   const info = scenario.factions.find((candidate) => candidate.id === faction.id)!
-  const { textos } = scenario.vocabulario
-  const note = (kind: 'extincion' | 'division', group: GroupState, slots: Record<string, string>) =>
-    entries.push({
-      id: `${kind}-${group.id}-${month}`,
-      month,
-      kind,
-      factionId: faction.id,
-      groupId: group.id,
-      text: fillText(textos[kind], { comunidad: info.name, grupo: group.name, ...slots }),
-    })
-
   let current = faction
   for (const group of faction.groups) {
     if (group.members > 0) continue
     current = removeGroup(current, group.id)
-    note('extincion', group, {})
+    entries.push(historyEntry(scenario, 'extincion', faction.id, month, { group }))
   }
   for (const group of current.groups) {
     if (group.members < leverValue(scenario, 'division', group.traits)) continue
     const branch = branchOf(scenario, current, group, info.nombresGrupos)
     current = addBranch(scenario, current, group.id, branch)
-    note('division', group, { otro: branch.name })
+    entries.push(historyEntry(scenario, 'division', faction.id, month, { group, slots: { otro: branch.name } }))
   }
   return { faction: current, entries }
 }

@@ -97,6 +97,15 @@ describe('validación de las comunidades', () => {
     rejects((raw) => (raw.vocabulario.textos.vacia = '{comunida} queda vacía.'), 'vocabulario.textos.vacia: hueco desconocido {comunida}')
   })
 
+  it('rechaza un rasgo sin declarar en el líder o en la política', () => {
+    rejects((raw) => raw.lider.rasgos.push('magia'), 'lider.rasgos.1: rasgo sin declarar "magia"')
+    rejects((raw) => (raw.politica.construccion.magia = 1), 'politica.construccion.magia: rasgo sin declarar')
+  })
+
+  it('rechaza una edad inicial al revés', () => {
+    rejects((raw) => (raw.lider.edadInicial = [50, 30]), 'lider.edadInicial: la primera edad tiene que ser la menor')
+  })
+
   it('rechaza una clave mal escrita', () => {
     rejects((raw) => Object.assign(raw.rasgos[0], { repozo: 3 }), 'rasgos.0', 'repozo')
   })

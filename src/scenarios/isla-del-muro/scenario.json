@@ -13,10 +13,28 @@
       "hambre": "{comunidad} pasa hambre. Muertes: {muertes}.",
       "division": "La familia {grupo} ya no entra bajo un solo techo: una rama toma el nombre {otro}.",
       "extincion": "Muere el último {grupo}.",
-      "vacia": "En {comunidad} no queda nadie."
+      "vacia": "{comunidad}: no queda nadie.",
+      "asume": "{comunidad} elige a {lider}, de la familia {grupo}.",
+      "muere": "{comunidad} despide a {lider}, de la familia {grupo}. Tenía {edad} años.",
+      "depuesto": "{comunidad} le saca el mando a {lider}: ya casi nadie escucha a la familia {grupo}.",
+      "relevo": "{comunidad} cambia de manos: mandan los que eran chicos, y cuentan el pasado a su manera."
     }
   },
   "grupos": {"dividirCon": 12, "vinculoHermano": 50, "vinculoInicial": 20},
+  "lider": {
+    "rasgos": ["lealtad", "coraje"],
+    "edadInicial": [32, 50],
+    "mortalidad": [
+      {"desde": 0, "anual": 0.01},
+      {"desde": 50, "anual": 0.04},
+      {"desde": 65, "anual": 0.12},
+      {"desde": 80, "anual": 0.3}
+    ],
+    "apoyoMinimo": -10,
+    "mesesSinApoyo": 12
+  },
+  "relevo": {"cadaAños": 25, "acercamiento": 0.3, "azar": 8, "desgasteVinculos": 0.2, "reavivadoAños": 5},
+  "politica": {"pesoLider": 0.6, "azar": 0.3, "reservaComoda": 4, "construccion": {"lealtad": 0.2, "codicia": -0.2}},
   "factions": [
     {
       "id": "oeste",

@@ -21,6 +21,10 @@ export const TEXT_SLOTS = {
   division: ['comunidad', 'grupo', 'otro'],
   extincion: ['comunidad', 'grupo'],
   vacia: ['comunidad'],
+  asume: ['comunidad', 'grupo', 'lider'],
+  muere: ['comunidad', 'grupo', 'lider', 'edad'],
+  depuesto: ['comunidad', 'grupo', 'lider'],
+  relevo: ['comunidad'],
 } as const
 export type TextKey = keyof typeof TEXT_SLOTS
 const textKeys = Object.keys(TEXT_SLOTS) as TextKey[]
@@ -60,6 +64,36 @@ export const groupRulesSchema = z.strictObject({
   vinculoHermano: bond,
   /** Vínculo del año 0 entre grupos de la misma comunidad, si no se escribe otro. */
   vinculoInicial: bond,
+})
+
+export const leaderSchema = z.strictObject({
+  /** Rasgos que hacen a alguien buen candidato. */
+  rasgos: z.array(id).min(1),
+  edadInicial: z.tuple([z.number().positive(), z.number().positive()]),
+  /** Probabilidad anual de morir desde cada edad. */
+  mortalidad: z.array(z.strictObject({ desde: z.number().nonnegative(), anual: z.number().nonnegative() })).min(1),
+  apoyoMinimo: z.number(),
+  mesesSinApoyo: z.number().int().positive(),
+})
+
+export const generationSchema = z.strictObject({
+  cadaAños: z.number().int().positive(),
+  /** Cuánto se parece cada grupo al resto después del relevo. */
+  acercamiento: share,
+  azar: z.number().nonnegative(),
+  desgasteVinculos: share,
+  /** Lo que un evento movió en estos últimos años no se desgasta. */
+  reavivadoAños: z.number().nonnegative(),
+})
+
+export const policySchema = z.strictObject({
+  /** Cuánto pesa el líder frente a su comunidad al decidir. */
+  pesoLider: share,
+  azar: z.number().nonnegative(),
+  /** Meses de comida que dejan tranquila a la comunidad. */
+  reservaComoda: z.number().positive(),
+  /** Qué rasgos empujan a construir. */
+  construccion: z.record(z.string(), z.number()),
 })
 
 export const secretSchema = z.strictObject({ id, texto: text })

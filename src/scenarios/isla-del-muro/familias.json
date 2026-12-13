@@ -69,6 +69,10 @@
       "Grima",
       "Tulk",
       "Orsk"
+    ],
+    "nombresLider": [
+      "Halda", "Orvar", "Signe", "Bram", "Tova", "Eskil",
+      "Runa", "Gorm", "Ylva", "Stig", "Dagna", "Varn"
     ]
   },
   "este": {
@@ -140,6 +144,10 @@
       "Yorú",
       "Iteré",
       "Maué"
+    ],
+    "nombresLider": [
+      "Iraí", "Moema", "Caluá", "Taína", "Aruá", "Yacira",
+      "Obané", "Luená", "Maíra", "Tibiá", "Cerí", "Janaí"
     ]
   }
 }

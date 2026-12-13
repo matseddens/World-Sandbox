@@ -22,6 +22,7 @@ const familias: Record<string, object> = familiasJson
 const sources = {
   'factions.*.grupos': 'familias.json',
   'factions.*.nombresGrupos': 'familias.json',
+  'factions.*.nombresLider': 'familias.json',
   rasgos: 'rasgos.json',
   recuerdos: 'rasgos.json',
   conexiones: 'rasgos.json',

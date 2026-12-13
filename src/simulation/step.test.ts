@@ -19,7 +19,12 @@ describe('createInitialState', () => {
   it('arranca en el año 0 con las llegadas, contadas con los textos del escenario', () => {
     const state = createInitialState(scenario, 1)
     expect(state.month).toBe(0)
-    expect(state.history.map((entry) => entry.text)).toEqual(['Norte llega a el molino.', 'Sur llega a la posta.'])
+    expect(state.history.map((entry) => entry.text)).toEqual([
+      'Norte llega a el molino.',
+      expect.stringMatching(/^(Ana|Beto|Ciro) \(Río\) conduce Norte\.$/),
+      'Sur llega a la posta.',
+      expect.stringMatching(/^(Dina|Elio|Fede) \(Cerro\) conduce Sur\.$/),
+    ])
   })
 
   it('da a cada comunidad la región de su llegada', () => {
@@ -48,6 +53,14 @@ describe('stepMonth', () => {
       state = result.state
     }
     expect(state.history.some((entry) => entry.kind === 'vivienda')).toBe(true)
+  })
+
+  it('la política revisa la prioridad una vez por año y anota solo los cambios', () => {
+    const state = advanceMonths(scenario, createInitialState(scenario, 1), 240)
+    const changes = state.decisions.filter((decision) => decision.factionId === 'norte')
+    expect(changes.length).toBeGreaterThan(0)
+    expect(changes.every((decision) => decision.by === 'politica' && decision.kind === 'prioridad' && decision.month % 12 === 0)).toBe(true)
+    for (let i = 1; i < changes.length; i++) expect(changes[i].priority).not.toBe(changes[i - 1].priority)
   })
 
   it('deja un resumen al cerrar cada año', () => {
