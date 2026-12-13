@@ -1,6 +1,6 @@
 # WS-06: motor de historias y su primer escenario
 
-Diseño reescrito el 2026-12-13, **pendiente de la aprobación de Matías**. Reemplaza al borrador del 2026-12-11, que mezclaba el motor con la historia de la isla.
+Diseño reescrito el 2026-12-13 y **aprobado por Matías** ese mismo día. Reemplaza al borrador del 2026-12-11, que mezclaba el motor con la historia de la isla.
 
 Cómo leerlo: lo marcado **(Matías)** ya lo decidió él. Todo lo demás es propuesta de Claude y se puede corregir. La Parte 2 es la que más necesita su mirada, porque ahí está el significado.
 
