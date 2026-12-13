@@ -8,7 +8,7 @@
     "recurso": "Alimento",
     "viviendas": "Casas",
     "textos": {
-      "llegada": "{comunidad} desembarca: {lugar}.",
+      "llegada": "{comunidad} baja a la playa. Es el año cero.",
       "vivienda": "{comunidad} termina una casa. Ya son {cantidad}.",
       "hambre": "{comunidad} pasa hambre. Muertes: {muertes}.",
       "division": "La familia {grupo} ya no entra bajo un solo techo: una rama toma el nombre {otro}.",
@@ -34,18 +34,18 @@
     "mesesSinApoyo": 12
   },
   "relevo": {"cadaAños": 25, "acercamiento": 0.3, "azar": 8, "desgasteVinculos": 0.2, "reavivadoAños": 5},
-  "politica": {"pesoLider": 0.6, "azar": 0.3, "reservaComoda": 4, "construccion": {"lealtad": 0.2, "codicia": -0.2}},
+  "politica": {"pesoLider": 0.6, "azar": 0.6, "reservaComoda": 4, "construccion": {"lealtad": 0.2, "codicia": -0.2}},
   "factions": [
     {
       "id": "oeste",
-      "name": "Comunidad del oeste",
+      "name": "La comunidad del oeste",
       "landingId": "desembarco-oeste",
       "color": "#c9733f",
       "start": {"food": 90, "houses": 4}
     },
     {
       "id": "este",
-      "name": "Comunidad del este",
+      "name": "La comunidad del este",
       "landingId": "desembarco-este",
       "color": "#4f78a8",
       "start": {"food": 90, "houses": 4}
@@ -53,7 +53,7 @@
   ],
   "rules": {
     "foodPerPerson": 1,
-    "foodPerWorker": 1.2,
+    "foodPerWorker": 1.16,
     "harvest": [0.4, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.5, 1.3, 1.1, 0.9, 0.8],
     "harvestNoise": 0.15,
     "peoplePerHouse": 6,

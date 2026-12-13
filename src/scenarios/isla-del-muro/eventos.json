@@ -1,4 +1,600 @@
 {
-  "sorteo": {"comun": 0.12, "raro": 0.0005},
-  "eventos": []
+  "sorteo": {"comun": 0.05, "raro": 0.0005},
+  "eventos": [
+    {
+      "id": "sequia",
+      "toca": "comunidad",
+      "peso": 2,
+      "pausa": 96,
+      "texto": "Hace dos lunas que no llueve. Las hojas se doblan y el arroyo es un hilo.",
+      "opciones": [
+        {
+          "id": "racionar",
+          "texto": "Que todos coman menos, {lider} también.",
+          "relato": "Pasaron la sequía con media ración. Nadie comió de más.",
+          "afines": {"lealtad": 0.3, "fe": -0.2},
+          "efectos": [{"meses-de-comida": -1}, {"rasgo": "lealtad", "de": "comunidad", "cambia": 2}]
+        },
+        {
+          "id": "ofrendar",
+          "texto": "Subir comida a la montaña y pedir agua.",
+          "relato": "En plena sequía le dejaron comida a la montaña.",
+          "afines": {"fe": 0.5},
+          "efectos": [{"meses-de-comida": -2}, {"rasgo": "fe", "de": "comunidad", "cambia": 6}]
+        }
+      ]
+    },
+    {
+      "id": "tormenta",
+      "toca": "comunidad",
+      "cuando": {"dato": "comunidad.viviendas", "mayor": 3},
+      "peso": 2,
+      "pausa": 96,
+      "texto": "La tormenta se llevó un techo entero y dejó una casa en el suelo.",
+      "opciones": [
+        {
+          "id": "entre-todos",
+          "texto": "Levantarse temprano y arreglar entre todos.",
+          "relato": "Después de la tormenta, arreglaron los techos entre todos.",
+          "afines": {"lealtad": 0.3, "codicia": -0.2},
+          "efectos": [{"viviendas": -1}, {"rasgo": "lealtad", "de": "comunidad", "cambia": 2}]
+        },
+        {
+          "id": "cada-uno",
+          "texto": "Que cada familia se ocupe de lo suyo.",
+          "relato": "Después de la tormenta, cada familia arregló su techo y nada más.",
+          "afines": {"codicia": 0.5, "coraje": 0.2},
+          "efectos": [
+            {"viviendas": -1},
+            {"rasgo": "codicia", "de": "comunidad", "cambia": 4},
+            {"rasgo": "lealtad", "de": "comunidad", "cambia": -5}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plaga",
+      "toca": "comunidad",
+      "cuando": {"dato": "comunidad.meses-de-comida", "mayor": 2},
+      "peso": 1.5,
+      "pausa": 96,
+      "texto": "Unas manchas negras avanzan por el sembrado. Cada mañana hay una fila más.",
+      "opciones": [
+        {
+          "id": "quemar",
+          "texto": "Quemar el campo enfermo antes de que pase al otro.",
+          "relato": "Quemaron medio sembrado para frenar la plaga.",
+          "afines": {"coraje": 0.4, "codicia": -0.2},
+          "efectos": [{"meses-de-comida": -2}, {"rasgo": "coraje", "de": "comunidad", "cambia": 3}]
+        },
+        {
+          "id": "salvar",
+          "texto": "Cosechar lo que todavía está sano.",
+          "relato": "Salvaron lo que pudieron de la plaga, sin quemar nada.",
+          "afines": {"codicia": 0.4},
+          "efectos": [{"meses-de-comida": -1}, {"programar": "plaga-vuelve", "en-meses": [8, 16]}]
+        }
+      ]
+    },
+    {
+      "id": "plaga-vuelve",
+      "toca": "comunidad",
+      "peso": 0,
+      "pausa": 0,
+      "texto": "Las manchas negras volvieron. Esta vez empezaron por el granero.",
+      "opciones": [
+        {
+          "id": "seguir",
+          "texto": "Tirar lo podrido y empezar de nuevo.",
+          "relato": "La plaga que no habían quemado volvió, y se comió el granero.",
+          "efectos": [{"meses-de-comida": -3}]
+        }
+      ]
+    },
+    {
+      "id": "verano-generoso",
+      "toca": "comunidad",
+      "peso": 2,
+      "pausa": 96,
+      "texto": "Nadie recuerda un verano así. Las ramas se quiebran de tanto peso.",
+      "opciones": [
+        {
+          "id": "fiesta",
+          "texto": "Hacer una fiesta que dure tres días.",
+          "relato": "Fue el verano de la fiesta de tres días.",
+          "afines": {"lealtad": 0.3, "codicia": -0.3},
+          "efectos": [
+            {"meses-de-comida": 1},
+            {"rasgo": "lealtad", "de": "comunidad", "cambia": 2},
+            {"vinculo": "lider", "de": "comunidad", "cambia": 3}
+          ]
+        },
+        {
+          "id": "guardar",
+          "texto": "Secar, salar y guardar hasta la última fruta.",
+          "relato": "Aquel verano generoso lo guardaron entero.",
+          "afines": {"codicia": 0.5, "lealtad": 0.1},
+          "efectos": [{"meses-de-comida": 3}, {"rasgo": "codicia", "de": "comunidad", "cambia": 3}]
+        }
+      ]
+    },
+    {
+      "id": "comida-escondida",
+      "toca": "grupo",
+      "cuando": {"todas": [{"dato": "grupo.reserva", "mayor": 20}, {"dato": "comunidad.meses-de-comida", "menor": 2}]},
+      "peso": 1.5,
+      "pausa": 120,
+      "texto": "Falta comida y apareció un pozo lleno detrás de la casa de los {grupo}.",
+      "opciones": [
+        {
+          "id": "perdonar",
+          "texto": "Que devuelvan la mitad y no se hable más.",
+          "relato": "A los {grupo} les encontraron comida escondida. Devolvieron la mitad y no se habló más.",
+          "afines": {"lealtad": 0.5, "coraje": -0.2},
+          "efectos": [{"pasar-reserva": 0.5}, {"vinculo": "lider", "cambia": 15}]
+        },
+        {
+          "id": "quitarles",
+          "texto": "Que lo devuelvan todo, delante de todos.",
+          "relato": "A los {grupo} les vaciaron el pozo delante de todos.",
+          "afines": {"codicia": -0.3, "coraje": 0.3},
+          "efectos": [{"pasar-reserva": 1}, {"vinculo": "lider", "cambia": -30}]
+        },
+        {
+          "id": "echarlos",
+          "texto": "Que se vayan con lo que puedan cargar.",
+          "relato": "Echaron a los {grupo} por esconder comida. Se fueron de noche, bordeando la costa.",
+          "afines": {"rencor": 0.4, "lealtad": -0.6, "apertura": -0.2},
+          "efectos": [
+            {"irse": "grupo"},
+            {"rasgo": "coraje", "de": "comunidad", "cambia": 3},
+            {"rasgo": "apertura", "de": "comunidad", "cambia": -4}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "robo",
+      "toca": "par",
+      "cuando": {"dato": "grupo.vinculo.otro", "menor": 10},
+      "peso": 2,
+      "pausa": 96,
+      "texto": "A los {grupo} les falta una red. Una igual cuelga en la puerta de los {otro}.",
+      "opciones": [
+        {
+          "id": "juicio",
+          "texto": "Juntar a todos y que cada familia hable.",
+          "relato": "Juzgaron a los {otro} por una red, delante de todos.",
+          "afines": {"lealtad": 0.2, "coraje": 0.2},
+          "efectos": [
+            {"vinculo": "otro", "cambia": -15},
+            {"vinculo": "grupo", "de": "otro", "cambia": -15},
+            {"rasgo": "lealtad", "de": "comunidad", "cambia": 1}
+          ]
+        },
+        {
+          "id": "entre-ellos",
+          "texto": "Que lo arreglen entre ellos.",
+          "relato": "Los {grupo} y los {otro} pelearon por una red. Nadie se quiso meter.",
+          "afines": {"codicia": 0.3},
+          "efectos": [
+            {"vinculo": "otro", "cambia": -25},
+            {"vinculo": "grupo", "de": "otro", "cambia": -25},
+            {"rasgo": "lealtad", "de": "comunidad", "cambia": -2},
+            {"programar": "venganza", "en-meses": [12, 48]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "venganza",
+      "toca": "par",
+      "cuando": {"dato": "grupo.vinculo.otro", "menor": 0},
+      "peso": 0,
+      "pausa": 0,
+      "texto": "Amaneció quemada la barca de los {otro}. Los {grupo} no dicen que no.",
+      "opciones": [
+        {
+          "id": "separarlos",
+          "texto": "Mandarlos a vivir en puntas opuestas.",
+          "relato": "Los {grupo} quemaron la barca de los {otro}. Desde entonces viven en puntas opuestas.",
+          "afines": {"lealtad": 0.2, "coraje": -0.2},
+          "efectos": [{"rasgo": "lealtad", "de": "comunidad", "cambia": -4}]
+        },
+        {
+          "id": "echarlos",
+          "texto": "Que se vayan los que empezaron.",
+          "relato": "Los {grupo} quemaron la barca de los {otro}, y los echaron.",
+          "afines": {"coraje": 0.3, "rencor": 0.3, "lealtad": -0.4},
+          "efectos": [{"irse": "grupo"}]
+        }
+      ]
+    },
+    {
+      "id": "boda",
+      "toca": "par",
+      "cuando": {"dato": "grupo.vinculo.otro", "mayor": 18, "menor": 45},
+      "peso": 1.2,
+      "pausa": 36,
+      "texto": "Alguien de los {grupo} se casa con alguien de los {otro}. Las dos casas ya cocinan juntas.",
+      "opciones": [
+        {
+          "id": "festejar",
+          "texto": "Festejar.",
+          "relato": "Hubo boda entre los {grupo} y los {otro}.",
+          "efectos": [{"vinculo": "otro", "cambia": 25}, {"vinculo": "grupo", "de": "otro", "cambia": 25}]
+        }
+      ]
+    },
+    {
+      "id": "secreto-bodega",
+      "toca": "grupo",
+      "cuando": {"dato": "grupo.secreto", "es": "bodega-cerrada"},
+      "peso": 0.6,
+      "pausa": 96,
+      "texto": "Entre los {grupo}, alguien habló de más: cuando huyeron, la bodega iba cerrada y llena. La gente que golpeaba quedó en la orilla.",
+      "opciones": [
+        {
+          "id": "escuchar",
+          "texto": "Dejar que cuenten todo, aunque duela.",
+          "relato": "Los {grupo} contaron que cerraron la bodega y dejaron gente en la orilla. Se los escuchó hasta el final.",
+          "afines": {"apertura": 0.6, "rencor": -0.3},
+          "efectos": [
+            {"revelar": "grupo"},
+            {"recuerdo": "cataclismo", "hacia": "nosotros", "de": "comunidad", "cambia": 15},
+            {"rasgo": "apertura", "de": "comunidad", "cambia": 4}
+          ]
+        },
+        {
+          "id": "callar",
+          "texto": "Hacerlos callar.",
+          "relato": "Los {grupo} empezaron a contar lo de la bodega cerrada. Los hicieron callar.",
+          "afines": {"lealtad": 0.1, "rencor": 0.3, "apertura": -0.4},
+          "efectos": [
+            {"revelar": "grupo"},
+            {"vinculo": "grupo", "de": "comunidad", "cambia": -25},
+            {"vinculo": "lider", "cambia": -25},
+            {"rasgo": "rencor", "de": "comunidad", "cambia": 5}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "secreto-aviso",
+      "toca": "grupo",
+      "cuando": {"dato": "grupo.secreto", "es": "lo-vieron-venir"},
+      "peso": 0.6,
+      "pausa": 96,
+      "texto": "Entre los {grupo}, alguien habló de más: en su casa sabían que venía el desastre. Lo supieron antes que nadie y no avisaron.",
+      "opciones": [
+        {
+          "id": "escuchar",
+          "texto": "Dejar que cuenten todo, aunque duela.",
+          "relato": "Los {grupo} contaron que habían visto venir el desastre y se callaron. Se los escuchó hasta el final.",
+          "afines": {"apertura": 0.6, "rencor": -0.3},
+          "efectos": [
+            {"revelar": "grupo"},
+            {"recuerdo": "cataclismo", "hacia": "nosotros", "de": "comunidad", "cambia": 15},
+            {"rasgo": "apertura", "de": "comunidad", "cambia": 4}
+          ]
+        },
+        {
+          "id": "callar",
+          "texto": "Hacerlos callar.",
+          "relato": "Los {grupo} empezaron a contar que habían visto venir el desastre. Los hicieron callar.",
+          "afines": {"lealtad": 0.1, "rencor": 0.3, "apertura": -0.4},
+          "efectos": [
+            {"revelar": "grupo"},
+            {"vinculo": "grupo", "de": "comunidad", "cambia": -25},
+            {"vinculo": "lider", "cambia": -25},
+            {"rasgo": "rencor", "de": "comunidad", "cambia": 5}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "secreto-sangre",
+      "toca": "grupo",
+      "cuando": {"dato": "grupo.secreto", "es": "sangre-mezclada"},
+      "peso": 0.6,
+      "pausa": 96,
+      "texto": "Entre los {grupo}, alguien habló de más: tienen un antepasado de la otra tribu. En la casa lo sabían todos.",
+      "opciones": [
+        {
+          "id": "escuchar",
+          "texto": "Pedirles que cuenten cómo era.",
+          "relato": "Los {grupo} contaron que llevan sangre de la otra tribu. Les pidieron que contaran más.",
+          "afines": {"apertura": 0.7, "rencor": -0.5},
+          "efectos": [
+            {"revelar": "grupo"},
+            {"recuerdo": "cataclismo", "hacia": "nosotros", "de": "comunidad", "cambia": 8},
+            {"vinculo": "otras-comunidades", "de": "comunidad", "cambia": 8},
+            {"rasgo": "apertura", "de": "comunidad", "cambia": 5}
+          ]
+        },
+        {
+          "id": "callar",
+          "texto": "Hacerlos callar.",
+          "relato": "Los {grupo} llevan sangre de la otra tribu. Desde que se supo, nadie quiso hablar más del tema.",
+          "afines": {"lealtad": 0.1, "rencor": 0.3, "apertura": -0.4},
+          "efectos": [
+            {"revelar": "grupo"},
+            {"vinculo": "grupo", "de": "comunidad", "cambia": -25},
+            {"vinculo": "lider", "cambia": -25},
+            {"rasgo": "rencor", "de": "comunidad", "cambia": 5}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "otra-version",
+      "toca": "grupo",
+      "cuando": {"dato": "año", "mayor": 7},
+      "peso": 1.5,
+      "pausa": 96,
+      "texto": "Un anciano de los {grupo} les cuenta el desastre a los chicos. En su versión, la otra tribu también corría.",
+      "opciones": [
+        {
+          "id": "escuchar",
+          "texto": "Dejar que el anciano cuente.",
+          "relato": "Un anciano de los {grupo} contó el desastre de otra manera, y los chicos se quedaron escuchando.",
+          "afines": {"apertura": 0.6, "rencor": -0.5},
+          "efectos": [
+            {"recuerdo": "cataclismo", "hacia": "nosotros", "de": "comunidad", "cambia": 12},
+            {"rasgo": "rencor", "de": "comunidad", "cambia": -6}
+          ]
+        },
+        {
+          "id": "corregir",
+          "texto": "Que no confunda a los chicos.",
+          "relato": "Le pidieron al anciano de los {grupo} que no confundiera a los chicos. La culpa era de los otros.",
+          "afines": {"rencor": 0.4, "apertura": -0.2},
+          "efectos": [
+            {"recuerdo": "cataclismo", "hacia": "otra-tribu", "de": "comunidad", "cambia": 10},
+            {"rasgo": "lealtad", "de": "comunidad", "cambia": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "señal-en-la-montaña",
+      "toca": "comunidad",
+      "peso": 1.5,
+      "pesoPor": {"rasgo": "fe", "en0": 0.4, "en100": 1.6},
+      "pausa": 96,
+      "texto": "Tres noches seguidas hubo una luz quieta en la cima. A la cuarta no volvió.",
+      "opciones": [
+        {
+          "id": "rezar",
+          "texto": "Subir a rezar.",
+          "relato": "Vieron una luz en la montaña y subieron a rezarle.",
+          "afines": {"fe": 0.5},
+          "efectos": [
+            {"rasgo": "fe", "de": "comunidad", "cambia": 8},
+            {"recuerdo": "cataclismo", "hacia": "dios", "de": "comunidad", "cambia": 8}
+          ]
+        },
+        {
+          "id": "mirar",
+          "texto": "Subir a mirar qué es.",
+          "relato": "Vieron una luz en la montaña y subieron a ver. Encontraron piedras tibias y nada más.",
+          "afines": {"apertura": 0.4, "coraje": 0.5, "fe": -0.2},
+          "efectos": [
+            {"rasgo": "apertura", "de": "comunidad", "cambia": 6},
+            {"rasgo": "coraje", "de": "comunidad", "cambia": 4}
+          ]
+        },
+        {
+          "id": "no-mirar",
+          "texto": "Dormir de espaldas a la montaña.",
+          "relato": "Hubo una luz en la montaña, y casi todos durmieron de espaldas.",
+          "afines": {"fe": -0.5, "coraje": -0.2},
+          "efectos": [{"rasgo": "fe", "de": "comunidad", "cambia": -5}]
+        }
+      ]
+    },
+    {
+      "id": "restos-en-la-playa",
+      "toca": "comunidad",
+      "peso": 1,
+      "pausa": 96,
+      "texto": "El mar devolvió tablas, un zapato de chico y una cuchara con la marca de la otra tribu.",
+      "opciones": [
+        {
+          "id": "enterrar",
+          "texto": "Enterrar todo, como si fuera gente.",
+          "relato": "Enterraron los restos que trajo el mar, aunque llevaban la marca de los otros.",
+          "afines": {"rencor": -0.6, "fe": 0.3},
+          "efectos": [
+            {"rasgo": "rencor", "de": "comunidad", "cambia": -6},
+            {"vinculo": "otras-comunidades", "de": "comunidad", "cambia": 5}
+          ]
+        },
+        {
+          "id": "quemar",
+          "texto": "Quemarlo en la playa.",
+          "relato": "Quemaron en la playa los restos con la marca de los otros.",
+          "afines": {"rencor": 0.5},
+          "efectos": [{"rasgo": "rencor", "de": "comunidad", "cambia": 7}]
+        },
+        {
+          "id": "guardar",
+          "texto": "Guardar la cuchara.",
+          "relato": "Guardaron una cuchara con la marca de los otros. Nadie dice en qué casa está.",
+          "afines": {"apertura": 0.5, "codicia": 0.2},
+          "efectos": [{"marca": "reliquia", "de": "comunidad"}, {"rasgo": "apertura", "de": "comunidad", "cambia": 3}]
+        }
+      ]
+    },
+    {
+      "id": "humo-del-otro-lado",
+      "toca": "comunidad",
+      "peso": 1,
+      "pesoPor": {"rasgo": "apertura", "en0": 0.4, "en100": 1.6},
+      "pausa": 96,
+      "texto": "Detrás del muro sube un humo derecho, en un lugar donde nunca hubo humo.",
+      "opciones": [
+        {
+          "id": "contestar",
+          "texto": "Prender un fuego y que se vea.",
+          "relato": "Contestaron con humo al humo del otro lado del muro.",
+          "afines": {"apertura": 0.6, "coraje": 0.3, "rencor": -0.3},
+          "efectos": [
+            {"vinculo": "otras-comunidades", "de": "comunidad", "cambia": 8},
+            {"rasgo": "apertura", "de": "comunidad", "cambia": 5}
+          ]
+        },
+        {
+          "id": "guardia",
+          "texto": "Doblar la guardia de la noche.",
+          "relato": "Vieron humo del otro lado del muro y doblaron la guardia.",
+          "afines": {"rencor": 0.5, "coraje": 0.2, "apertura": -0.3},
+          "efectos": [
+            {"rasgo": "rencor", "de": "comunidad", "cambia": 5},
+            {"rasgo": "coraje", "de": "comunidad", "cambia": 4}
+          ]
+        },
+        {
+          "id": "callar",
+          "texto": "No decirle nada a nadie.",
+          "relato": "{lider} vio humo del otro lado del muro y pidió que no se dijera.",
+          "afines": {"coraje": -0.4},
+          "efectos": [{"marca": "humo-callado", "de": "comunidad"}]
+        }
+      ]
+    },
+    {
+      "id": "visitantes",
+      "toca": "comunidad",
+      "cuando": {"dato": "año", "mayor": 4},
+      "peso": 1,
+      "pausa": 96,
+      "raro": true,
+      "unaVez": true,
+      "texto": "En la bahía hay un barco que no es de nadie. Bajan personas que no hablan ninguna lengua conocida, y traen agujas de metal.",
+      "opciones": [
+        {
+          "id": "recibirlos",
+          "texto": "Hacerles lugar.",
+          "relato": "Llegó un barco con gente de otra lengua. Se quedaron a vivir.",
+          "afines": {"apertura": 0.8, "rencor": -0.2},
+          "efectos": [
+            {"poblacion": 0.1, "de": "comunidad"},
+            {"rasgo": "apertura", "de": "comunidad", "cambia": 15},
+            {"rasgo": "codicia", "de": "comunidad", "cambia": 3}
+          ]
+        },
+        {
+          "id": "comerciar",
+          "texto": "Cambiar comida por agujas y despedirlos.",
+          "relato": "Llegó un barco con gente de otra lengua. Cambiaron semillas por agujas, y se fueron.",
+          "afines": {"codicia": 0.5, "apertura": 0.2},
+          "efectos": [{"meses-de-comida": 3}, {"rasgo": "apertura", "de": "comunidad", "cambia": 5}]
+        },
+        {
+          "id": "rechazarlos",
+          "texto": "Esperarlos armados en la playa.",
+          "relato": "Llegó un barco con gente de otra lengua. No los dejaron bajar.",
+          "afines": {"coraje": 0.2, "apertura": -0.6, "rencor": 0.2},
+          "efectos": [
+            {"rasgo": "coraje", "de": "comunidad", "cambia": 6},
+            {"rasgo": "apertura", "de": "comunidad", "cambia": -10}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "volver-a-la-isla-vieja",
+      "toca": "grupo",
+      "cuando": {"dato": "grupo.rasgo.lealtad", "menor": 45},
+      "peso": 1,
+      "pausa": 240,
+      "raro": true,
+      "texto": "Los {grupo} están armando una balsa. Dicen que la isla de antes no se hundió del todo.",
+      "opciones": [
+        {
+          "id": "dejarlos",
+          "texto": "Darles agua y verlos salir.",
+          "relato": "Los {grupo} se hicieron al mar para buscar la isla vieja. No volvieron.",
+          "afines": {"apertura": 0.4, "lealtad": -0.5},
+          "efectos": [{"irse": "grupo"}, {"rasgo": "lealtad", "de": "comunidad", "cambia": -5}]
+        },
+        {
+          "id": "convencerlos",
+          "texto": "Pedirles que se queden.",
+          "relato": "Los {grupo} tenían la balsa lista para volver a la isla vieja. Los convencieron de quedarse.",
+          "afines": {"lealtad": 0.7},
+          "efectos": [{"vinculo": "lider", "cambia": 20}, {"meses-de-comida": -1}]
+        }
+      ]
+    },
+    {
+      "id": "cueva-pintada",
+      "toca": "comunidad",
+      "peso": 1,
+      "pausa": 96,
+      "raro": true,
+      "unaVez": true,
+      "texto": "Detrás de un derrumbe apareció una cueva con manos pintadas. Son cientos, y algunas son muy chicas. Alguien vivió acá antes.",
+      "opciones": [
+        {
+          "id": "contarlo",
+          "texto": "Llevar a todos a verla.",
+          "relato": "Encontraron una cueva llena de manos pintadas y fueron todos a verla. Esta isla ya había sido de alguien.",
+          "afines": {"apertura": 0.6, "fe": -0.2},
+          "efectos": [
+            {"rasgo": "apertura", "de": "comunidad", "cambia": 10},
+            {"recuerdo": "cataclismo", "hacia": "nosotros", "de": "comunidad", "cambia": 10},
+            {"rasgo": "fe", "de": "comunidad", "cambia": -5}
+          ]
+        },
+        {
+          "id": "sagrada",
+          "texto": "Dejar ofrendas en la entrada.",
+          "relato": "Encontraron una cueva llena de manos pintadas. Desde entonces le dejan ofrendas.",
+          "afines": {"fe": 0.8},
+          "efectos": [{"rasgo": "fe", "de": "comunidad", "cambia": 15}]
+        },
+        {
+          "id": "taparla",
+          "texto": "Volver a taparla.",
+          "relato": "Encontraron una cueva y la volvieron a tapar. Los que la vieron no dicen qué había.",
+          "afines": {"coraje": -0.5, "apertura": -0.4},
+          "efectos": [
+            {"marca": "cueva-tapada", "de": "comunidad"},
+            {"rasgo": "lealtad", "de": "comunidad", "cambia": -3}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "enfermedad",
+      "toca": "comunidad",
+      "cuando": {"dato": "comunidad.poblacion", "mayor": 35},
+      "peso": 1,
+      "pausa": 240,
+      "raro": true,
+      "texto": "Primero fue una tos en una casa. Ahora hay una cama ocupada en cada una.",
+      "opciones": [
+        {
+          "id": "cuidar",
+          "texto": "Cuidar a todos, pase lo que pase.",
+          "relato": "En la enfermedad no dejaron a nadie solo. Murieron muchos, también de los que cuidaban.",
+          "afines": {"lealtad": 0.4, "coraje": 0.2},
+          "efectos": [{"poblacion": -0.12, "de": "comunidad"}, {"rasgo": "lealtad", "de": "comunidad", "cambia": 10}]
+        },
+        {
+          "id": "aislar",
+          "texto": "Cerrar las casas con enfermos.",
+          "relato": "En la enfermedad cerraron las casas con la gente adentro. Todavía se habla de los golpes en las puertas.",
+          "afines": {"codicia": 0.4, "coraje": -0.2},
+          "efectos": [
+            {"poblacion": -0.07, "de": "comunidad"},
+            {"rasgo": "lealtad", "de": "comunidad", "cambia": -10},
+            {"rasgo": "codicia", "de": "comunidad", "cambia": 5}
+          ]
+        }
+      ]
+    }
+  ]
 }
