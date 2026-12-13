@@ -2,8 +2,8 @@ import { validateWorldMap, type WorldMap } from '../../contracts/map.ts'
 import { validateScenario, type Scenario } from '../../contracts/scenario.ts'
 import type { LandscapeSpec } from '../../contracts/landscape.ts'
 import type { VillageSite } from '../../contracts/village.ts'
-import mapJson from './map.json'
-import scenarioJson from './scenario.json'
+import mapJson from './map.json' with { type: 'json' }
+import scenarioJson from './scenario.json' with { type: 'json' }
 
 /** Mapa de la isla del muro, validado contra el contrato de mapa. */
 export function loadIslaDelMuroMap(): WorldMap {

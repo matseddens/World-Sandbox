@@ -37,7 +37,6 @@ describe('stepMonth', () => {
     const { state } = stepMonth(scenario, before)
     expect(state.month).toBe(1)
     expect(before.month).toBe(0)
-    expect(state.rng).not.toBe(before.rng)
   })
 
   it('suma al historial los eventos que devuelve', () => {

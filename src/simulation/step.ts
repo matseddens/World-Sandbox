@@ -1,6 +1,6 @@
-import { nextRandom, deriveSeed } from '../contracts/random.ts'
 import { homeRegionOf, MONTHS_PER_YEAR, type Scenario, type ScenarioRules } from '../contracts/scenario.ts'
 import { STATE_SCHEMA_VERSION, yearOf, type FactionState, type HistoryEntry, type WorldState } from '../contracts/state.ts'
+import { stream, type Topic } from './streams.ts'
 
 /** Estado del año 0: cada facción acaba de desembarcar en su región. */
 export function createInitialState(scenario: Scenario, seed: number): WorldState {
@@ -13,7 +13,6 @@ export function createInitialState(scenario: Scenario, seed: number): WorldState
     scenarioId: scenario.id,
     month: 0,
     seed: normalized,
-    rng: deriveSeed(normalized, 'simulacion'),
     factions: scenario.factions.map((faction) => ({
       id: faction.id,
       population: faction.start.population,
@@ -49,20 +48,13 @@ export interface StepResult {
  * modifica el estado recibido.
  */
 export function stepMonth(scenario: Scenario, state: WorldState): StepResult {
-  let rng = state.rng
-  const random = () => {
-    const step = nextRandom(rng)
-    rng = step.state
-    return step.value
-  }
-
   const month = state.month + 1
   const harvest = scenario.rules.harvest[state.month % MONTHS_PER_YEAR]
   const events: HistoryEntry[] = []
   const names = new Map(scenario.factions.map((faction) => [faction.id, faction.name]))
 
   const factions = state.factions.map((faction) => {
-    const result = stepFaction(faction, scenario.rules, harvest, random)
+    const result = stepFaction(faction, scenario.rules, harvest, (topic) => stream(state.seed, month, faction.id, topic)())
     const name = names.get(faction.id) ?? faction.id
     if (result.starved > 0) {
       events.push({
@@ -97,7 +89,7 @@ export function stepMonth(scenario: Scenario, state: WorldState): StepResult {
       : state.yearSummaries
 
   return {
-    state: { ...state, month, rng, factions, history: [...state.history, ...events], yearSummaries },
+    state: { ...state, month, factions, history: [...state.history, ...events], yearSummaries },
     events,
   }
 }
@@ -113,7 +105,7 @@ function stepFaction(
   faction: FactionState,
   rules: ScenarioRules,
   harvest: number,
-  random: () => number,
+  roll: (topic: Topic) => number,
 ): { faction: FactionState; starved: number } {
   if (faction.population === 0) return { faction, starved: 0 }
 
@@ -124,17 +116,17 @@ function stepFaction(
   const builders = needsHousing && hasReserve ? Math.max(1, Math.round(faction.population * rules.builderShare)) : 0
   const workers = faction.population - builders
 
-  const noise = 1 - rules.harvestNoise + 2 * rules.harvestNoise * random()
+  const noise = 1 - rules.harvestNoise + 2 * rules.harvestNoise * roll('cosecha')
   let food = faction.food + workers * rules.foodPerWorker * harvest * noise - consumption
 
   let starved = 0
   if (food < 0) {
-    starved = Math.min(faction.population, roundRandom((-food / rules.foodPerPerson) * rules.starvation, random))
+    starved = Math.min(faction.population, roundRandom((-food / rules.foodPerPerson) * rules.starvation, roll('hambre')))
     food = 0
   }
 
-  const births = faction.population < capacity && starved === 0 ? roundRandom((faction.population * rules.birthsPerYear) / MONTHS_PER_YEAR, random) : 0
-  const deaths = roundRandom((faction.population * rules.deathsPerYear) / MONTHS_PER_YEAR, random)
+  const births = faction.population < capacity && starved === 0 ? roundRandom((faction.population * rules.birthsPerYear) / MONTHS_PER_YEAR, roll('nacimientos')) : 0
+  const deaths = roundRandom((faction.population * rules.deathsPerYear) / MONTHS_PER_YEAR, roll('muertes'))
   const population = Math.max(0, faction.population + births - deaths - starved)
 
   food = Math.min(food, population * rules.foodPerPerson * rules.storageMonths)
@@ -150,8 +142,8 @@ function stepFaction(
 }
 
 /** Redondeo al azar: 2.3 da 3 con probabilidad 0.3, así las tasas chicas no se pierden. */
-function roundRandom(value: number, random: () => number): number {
-  return Math.floor(value + random())
+function roundRandom(value: number, roll: number): number {
+  return Math.floor(value + roll)
 }
 
 function round1(value: number): number {

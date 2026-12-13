@@ -1,8 +1,9 @@
 /**
  * Estado de la simulación (BLUEPRINT, contrato de estado). Es un dato plano:
- * se puede copiar al Worker, guardar y comparar. Todo el azar sale de `rng`.
+ * se puede copiar al Worker, guardar y comparar. El azar sale de la semilla, el
+ * mes y el asunto, así que no hace falta guardarlo.
  */
-export const STATE_SCHEMA_VERSION = 1
+export const STATE_SCHEMA_VERSION = 2
 
 export interface FactionState {
   id: string
@@ -36,8 +37,6 @@ export interface WorldState {
   /** Meses simulados desde el desembarco. */
   month: number
   seed: number
-  /** Estado del generador aleatorio (mulberry32). */
-  rng: number
   factions: FactionState[]
   /** Propietario de cada región, o null si nadie la ocupa. */
   regions: Record<string, string | null>
