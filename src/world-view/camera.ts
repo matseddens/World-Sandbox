@@ -15,6 +15,8 @@ export interface CameraView {
    * sur. Gira de a cuartos de vuelta, como en un juego táctico.
    */
   heading?: number
+  /** De 0 (vista táctica, desde arriba) a 1 (cámara baja, con horizonte y cielo). */
+  tilt?: number
 }
 
 export const QUARTER_TURN = Math.PI / 2
@@ -42,12 +44,15 @@ function distanceForPixels(worldHeight: number, pixels: number, lines: number): 
   return (worldHeight * lines) / (pixels * 2 * Math.tan((CAMERA_FOV_DEGREES * Math.PI) / 360))
 }
 
+/** Cámara baja: cerca del suelo, abierta y apenas inclinada, para que entren la montaña y el cielo. */
+export const HORIZON_RIG = { height: 1.15, distance: 3.5, fov: 40, pitch: 0.1 }
+
 const LOCAL_PITCH = Math.PI / 6
 // En zoom 1 cada píxel de un personaje cae en un píxel de pantalla, como en FFT.
 const LOCAL_DISTANCE = distanceForPixels(CHARACTER_WORLD_HEIGHT, CHARACTER_FRAME.height, PS1_LINES)
 
 /** Altura sobre el suelo y distancia hacia el sur del punto enfocado. */
-export const STRATEGIC_RIG = { height: 34, distance: 25.5 }
+export const STRATEGIC_RIG = { height: 28, distance: 22 }
 export const LOCAL_RIG = { height: LOCAL_DISTANCE * Math.sin(LOCAL_PITCH), distance: LOCAL_DISTANCE * Math.cos(LOCAL_PITCH) }
 
 const SMOOTHING_RATE = 6
@@ -61,11 +66,18 @@ function geometricLerp(from: number, to: number, t: number): number {
   return from * Math.pow(to / from, t)
 }
 
-export function cameraPose(view: CameraView, groundHeight: number): { position: Vector3Like; target: Vector3Like } {
+/** Proporción de pantalla para la que está pensada la vista de mapa; en una más angosta la cámara se aleja. */
+const MAP_ASPECT = 1.6
+
+export function cameraPose(view: CameraView, groundHeight: number, aspect = MAP_ASPECT): { position: Vector3Like; target: Vector3Like; fov: number } {
   const t = clampZoom(view.zoom)
-  const height = geometricLerp(STRATEGIC_RIG.height, LOCAL_RIG.height, t)
-  const distance = geometricLerp(STRATEGIC_RIG.distance, LOCAL_RIG.distance, t)
+  // La cámara baja solo tiene sentido de cerca: al alejarse vuelve a la vista de mapa.
+  const tilt = clampZoom(view.tilt ?? 0) * t * t
+  const back = Math.max(1, MAP_ASPECT / aspect)
+  const height = geometricLerp(geometricLerp(STRATEGIC_RIG.height * back, LOCAL_RIG.height, t), HORIZON_RIG.height, tilt)
+  const distance = geometricLerp(geometricLerp(STRATEGIC_RIG.distance * back, LOCAL_RIG.distance, t), HORIZON_RIG.distance, tilt)
   const targetHeight = groundHeight * t
+  const lookHeight = height - distance * Math.tan(HORIZON_RIG.pitch)
   const heading = view.heading ?? 0
   return {
     position: {
@@ -73,7 +85,8 @@ export function cameraPose(view: CameraView, groundHeight: number): { position: 
       y: targetHeight + height,
       z: view.focus.z + Math.cos(heading) * distance,
     },
-    target: { x: view.focus.x, y: targetHeight, z: view.focus.z },
+    target: { x: view.focus.x, y: targetHeight + lookHeight * tilt, z: view.focus.z },
+    fov: CAMERA_FOV_DEGREES + (HORIZON_RIG.fov - CAMERA_FOV_DEGREES) * tilt,
   }
 }
 
@@ -86,6 +99,7 @@ export function approachView(current: CameraView, target: CameraView, deltaSecon
       z: current.focus.z + (target.focus.z - current.focus.z) * k,
     },
     zoom: current.zoom + (target.zoom - current.zoom) * k,
+    tilt: (current.tilt ?? 0) + ((target.tilt ?? 0) - (current.tilt ?? 0)) * k,
     heading: (current.heading ?? 0) + ((target.heading ?? 0) - (current.heading ?? 0)) * k,
   }
 }

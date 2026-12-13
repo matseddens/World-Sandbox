@@ -11,6 +11,8 @@ export interface ScatterOptions {
   minSpacing: number
   /** Zonas donde no puede caer ningún punto. */
   avoid?: readonly { point: Point; radius: number }[]
+  /** Condición extra del terreno, por ejemplo lejos del río. */
+  accept?: (point: Point) => boolean
 }
 
 const ATTEMPTS_PER_POINT = 60
@@ -33,6 +35,7 @@ export function scatterPoints(options: ScatterOptions): Point[] {
     if (!pointInPolygon(candidate, polygon)) continue
     if (points.some((p) => Math.hypot(p.x - candidate.x, p.z - candidate.z) < minSpacing)) continue
     if (avoid.some((zone) => Math.hypot(zone.point.x - candidate.x, zone.point.z - candidate.z) < zone.radius)) continue
+    if (options.accept && !options.accept(candidate)) continue
     points.push(candidate)
   }
 

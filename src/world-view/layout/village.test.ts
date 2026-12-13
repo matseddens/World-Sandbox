@@ -1,61 +1,54 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon } from '../../contracts/geometry.ts'
-import { loadIslaDelMuroMap, aldeaDeMuestra } from '../../scenarios/isla-del-muro/index.ts'
-import { doorOf, insideHouse, layoutVillage, TREE_CLEARANCE } from './village.ts'
+import { aldeasDeMuestra, loadIslaDelMuroMap, paisajeIslaDelMuro } from '../../scenarios/isla-del-muro/index.ts'
+import { createIslandSurface } from '../island/surface.ts'
+import { doorOf, fieldDistance, insideHouse, layoutVillage } from './village.ts'
 
 const map = loadIslaDelMuroMap()
-const region = map.regions.find((r) => r.id === aldeaDeMuestra.regionId)!
+const surface = createIslandSurface(map, paisajeIslaDelMuro)
 
-describe('layoutVillage', () => {
-  it('arma la misma aldea con la misma semilla y región', () => {
-    expect(layoutVillage(aldeaDeMuestra, region.polygon)).toEqual(layoutVillage(aldeaDeMuestra, region.polygon))
+describe.each(aldeasDeMuestra.map((site) => [site.id, site] as const))('layoutVillage: %s', (_, site) => {
+  const region = map.regions.find((r) => r.id === site.regionId)!
+  const layout = layoutVillage(site, region.polygon, surface)
+  const { houses, plaza, paths, fields, walks } = layout
+
+  it('arma la misma aldea con la misma semilla, y otra con otra', () => {
+    expect(layoutVillage(site, region.polygon, surface)).toEqual(layout)
+    expect(layoutVillage({ ...site, seed: site.seed + 1 }, region.polygon, surface).houses).not.toEqual(houses)
   })
 
-  it('cambia la aldea con otra semilla', () => {
-    const other = layoutVillage({ ...aldeaDeMuestra, seed: aldeaDeMuestra.seed + 1 }, region.polygon)
-    expect(other.houses).not.toEqual(layoutVillage(aldeaDeMuestra, region.polygon).houses)
-  })
-
-  it('ubica todas las casas pedidas dentro de la región', () => {
-    const { houses } = layoutVillage(aldeaDeMuestra, region.polygon)
-    expect(houses).toHaveLength(aldeaDeMuestra.houses)
-    for (const house of houses) expect(pointInPolygon(house.position, region.polygon)).toBe(true)
-  })
-
-  it('no planta árboles encima de las casas', () => {
-    const { houses, trees } = layoutVillage(aldeaDeMuestra, region.polygon)
-    for (const tree of trees) {
-      for (const house of houses) {
-        expect(Math.hypot(tree.position.x - house.position.x, tree.position.z - house.position.z)).toBeGreaterThanOrEqual(TREE_CLEARANCE)
-      }
+  it('ubica todas las casas en tierra firme de su región', () => {
+    expect(houses).toHaveLength(site.houses)
+    for (const { position } of houses) {
+      expect(pointInPolygon(position, region.polygon)).toBe(true)
+      expect(surface.coastAt(position)).toBeGreaterThan(0)
+      expect(surface.riverAt(position)).toBeGreaterThan(0)
     }
   })
 
-  it('agrupa los árboles en arboledas', () => {
-    const { trees } = layoutVillage(aldeaDeMuestra, region.polygon)
-    expect(trees.length).toBeGreaterThan(20)
-    // En una arboleda casi todo árbol tiene otro cerca.
-    const withNeighbor = trees.filter((tree) =>
-      trees.some((other) => other !== tree && Math.hypot(other.position.x - tree.position.x, other.position.z - tree.position.z) < 0.3),
-    )
-    expect(withNeighbor.length / trees.length).toBeGreaterThan(0.85)
-  })
-
-  it('cada puerta mira hacia la plaza y queda afuera de la casa', () => {
-    const { houses, plaza } = layoutVillage(aldeaDeMuestra, region.polygon)
+  it('no pone casas sobre la plaza, y cada puerta mira hacia ella', () => {
+    const toPlaza = (p: { x: number; z: number }) => Math.hypot(p.x - plaza.center.x, p.z - plaza.center.z)
     for (const house of houses) {
       const door = doorOf(house)
+      expect(toPlaza(house.position)).toBeGreaterThan(plaza.radius)
       expect(insideHouse(house, door)).toBe(false)
-      const fromCenter = Math.hypot(house.position.x - plaza.center.x, house.position.z - plaza.center.z)
-      const fromDoor = Math.hypot(door.x - plaza.center.x, door.z - plaza.center.z)
-      expect(fromDoor).toBeLessThan(fromCenter)
+      expect(toPlaza(door)).toBeLessThan(toPlaza(house.position))
     }
   })
 
-  it('no pone casas sobre la plaza', () => {
-    const { houses, plaza } = layoutVillage(aldeaDeMuestra, region.polygon)
-    for (const house of houses) {
-      expect(Math.hypot(house.position.x - plaza.center.x, house.position.z - plaza.center.z)).toBeGreaterThan(plaza.radius)
+  it('llega por camino de la plaza a cada puerta sin atravesar casas', () => {
+    expect(walks).toHaveLength(houses.length)
+    for (const walk of walks) {
+      expect(walk[0]).toEqual(plaza.center)
+      for (const point of walk) expect(houses.some((house) => insideHouse(house, point))).toBe(false)
+    }
+  })
+
+  it('no siembra sobre casas ni caminos', () => {
+    expect(fields.length).toBeGreaterThan(2)
+    for (const field of fields) {
+      for (const house of houses) expect(fieldDistance(field, house.position)).toBeGreaterThan(0)
+      for (const { line } of paths) for (const point of line) expect(fieldDistance(field, point)).toBeGreaterThan(0)
     }
   })
 })

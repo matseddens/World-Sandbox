@@ -91,7 +91,8 @@ describe('escala de los sprites', () => {
 
   it('el mapa estratégico sigue entrando entero', () => {
     // La isla mide 20 de ancho; en zoom 0 tiene que caber con margen a lo ancho de una pantalla 4:3.
-    const distance = Math.hypot(STRATEGIC_RIG.height, STRATEGIC_RIG.distance)
+    const { position, target } = cameraPose({ focus, zoom: 0 }, 0, 4 / 3)
+    const distance = Math.hypot(position.x - target.x, position.y - target.y, position.z - target.z)
     const visibleHeight = PS1_LINES / projectedPixels(1, distance, PS1_LINES)
     expect(visibleHeight * (4 / 3)).toBeGreaterThan(24)
   })
@@ -132,5 +133,20 @@ describe('giro de la cámara', () => {
     // Con la cámara al este, ir al este es venir hacia la cámara y el norte queda a la derecha.
     expect(screenDirection(QUARTER_TURN, { x: 1, z: 0 }).towardCamera).toBe(true)
     expect(screenDirection(QUARTER_TURN, { x: 0, z: -1 }).right).toBe(true)
+  })
+})
+
+describe('cámara baja', () => {
+  const look = (zoom: number, tilt: number) => cameraPose({ focus, zoom, tilt }, 0.3)
+
+  it('de cerca baja hasta que el horizonte entra en el cuadro', () => {
+    const { position, target, fov } = look(1, 1)
+    const down = Math.atan2(position.y - target.y, position.z - target.z)
+    expect(down).toBeLessThan((fov * Math.PI) / 360)
+    expect(position.y).toBeGreaterThan(0.3)
+  })
+
+  it('en el mapa no cambia nada', () => {
+    expect(look(0, 1)).toEqual(look(0, 0))
   })
 })

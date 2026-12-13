@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react'
 import type { WorldMap } from '../contracts/map.ts'
+import type { LandscapeSpec } from '../contracts/landscape.ts'
 import type { VillageSite } from '../contracts/village.ts'
 import type { CameraView } from './camera.ts'
 import { createWorldScene, type SceneStats, type WorldScene } from './createWorldScene.ts'
 
-export type WorldControls = Pick<WorldScene, 'goToMap' | 'goToVillage' | 'rotate'>
+export type WorldControls = Pick<WorldScene, 'goToMap' | 'goToVillage' | 'rotate' | 'toggleHorizon'>
 
 interface WorldCanvasProps {
   map: WorldMap
-  village: VillageSite
+  landscape: LandscapeSpec
+  villages: readonly VillageSite[]
   onReady?: (controls: WorldControls | null) => void
   onStats?: (stats: SceneStats) => void
 }
@@ -17,7 +19,7 @@ interface WorldCanvasProps {
  * Monta la escena Three.js. Si la escena se rearma (por ejemplo, al cambiar
  * de mapa o de aldea), la cámara conserva su lugar.
  */
-export function WorldCanvas({ map, village, onReady, onStats }: WorldCanvasProps) {
+export function WorldCanvas({ map, landscape, villages, onReady, onStats }: WorldCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<CameraView | undefined>(undefined)
   const onStatsRef = useRef(onStats)
@@ -29,7 +31,8 @@ export function WorldCanvas({ map, village, onReady, onStats }: WorldCanvasProps
     const container = containerRef.current
     if (!container) return
     const scene = createWorldScene(container, map, {
-      village,
+      landscape,
+      villages,
       initialView: viewRef.current,
       onStats: (stats) => onStatsRef.current?.(stats),
     })
@@ -39,7 +42,7 @@ export function WorldCanvas({ map, village, onReady, onStats }: WorldCanvasProps
       onReady?.(null)
       scene.dispose()
     }
-  }, [map, village, onReady])
+  }, [map, landscape, villages, onReady])
 
   return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
 }

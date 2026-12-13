@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { aldeaDeMuestra, loadIslaDelMuroScenario } from '../scenarios/isla-del-muro/index.ts'
+import { aldeasDeMuestra, loadIslaDelMuroScenario, paisajeIslaDelMuro } from '../scenarios/isla-del-muro/index.ts'
 import type { SceneStats } from '../world-view/createWorldScene.ts'
 import { WorldCanvas, type WorldControls } from '../world-view/WorldCanvas.tsx'
 import { TimePanel } from './TimePanel.tsx'
@@ -16,7 +16,7 @@ export function App() {
 
   return (
     <main className="app">
-      <WorldCanvas map={map} village={aldeaDeMuestra} onReady={onReady} onStats={setStats} />
+      <WorldCanvas map={map} landscape={paisajeIslaDelMuro} villages={aldeasDeMuestra} onReady={onReady} onStats={setStats} />
 
       <header className="app__title">World-Sandbox · {map.name}</header>
 
@@ -24,6 +24,9 @@ export function App() {
         <div className="hud__group">
           <button onClick={() => controls?.goToMap()}>Ver mapa</button>
           <button onClick={() => controls?.goToVillage()}>Ir a la aldea</button>
+          <button onClick={() => controls?.toggleHorizon()} title="Bajar o subir la cámara (H)">
+            Horizonte
+          </button>
         </div>
         <div className="hud__group">
           <button onClick={() => controls?.rotate(-1)} title="Girar a la izquierda (Q)" aria-label="Girar la vista a la izquierda">
@@ -45,7 +48,7 @@ export function App() {
         </aside>
       )}
 
-      <p className="help">Rueda: acercar o alejar · Arrastrar: mover · Doble clic: enfocar · Q / E: girar</p>
+      <p className="help">Rueda: acercar o alejar · Arrastrar: mover · Doble clic: enfocar · Q / E: girar · H: horizonte</p>
     </main>
   )
 }

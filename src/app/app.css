@@ -15,6 +15,19 @@ body,
   user-select: none;
 }
 
+/* Viñeta suave: cierra el cuadro como en una ilustración, sin tapar los controles. */
+.app::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 58%, rgba(20, 16, 34, 0.5) 100%);
+  pointer-events: none;
+}
+
+.app > :not(:first-child) {
+  z-index: 1;
+}
+
 .app__title {
   position: absolute;
   top: 12px;

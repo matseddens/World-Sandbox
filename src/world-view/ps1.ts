@@ -99,24 +99,12 @@ export const paintField: Painter = (ctx, size) => {
   }
 }
 
-/** Tierra de los desniveles: dos vetas horizontales y alguna piedra. */
-export const paintEarth: Painter = (ctx, size, random) => {
-  ctx.fillStyle = hex('earth')
-  ctx.fillRect(0, 0, size, size)
-  ctx.fillStyle = hex('earthDark')
-  for (let y = 5; y < size; y += 11) ctx.fillRect(0, y, size, 2)
-  dots(ctx, size, random, 4, 'stone', [
-    [0, 0],
-    [1, 0],
-  ])
-}
-
 /** Revoque claro con entramado de madera; la variante cambia el dibujo. */
 export function paintPlanks(variant: number): Painter {
   return (ctx, size) => {
     ctx.fillStyle = hex(variant === 1 ? 'wood' : 'plaster')
     ctx.fillRect(0, 0, size, size)
-    ctx.fillStyle = hex(variant === 1 ? 'earth' : 'wood')
+    ctx.fillStyle = hex('woodDark')
     if (variant === 1) {
       // Tablones: junta cada 4 píxeles.
       for (let y = 0; y < size; y += 4) ctx.fillRect(0, y, size, 1)
@@ -132,30 +120,18 @@ export function paintPlanks(variant: number): Painter {
   }
 }
 
-/** Tejas en hileras, con el borde de cada hilera más oscuro. */
-export function paintRoof(variant: number): Painter {
-  const base: PaletteColor = (['roofRed', 'roofSlate', 'roofOrange'] as const)[variant % 3]
-  return (ctx, size) => {
-    ctx.fillStyle = hex(base)
-    ctx.fillRect(0, 0, size, size)
-    ctx.fillStyle = hex('ink')
-    ctx.globalAlpha = 0.35
-    for (let y = 3; y < size; y += 4) ctx.fillRect(0, y, size, 1)
-    for (let y = 0; y < size; y += 4) {
-      for (let x = (y / 4) % 2 === 0 ? 0 : 4; x < size; x += 8) ctx.fillRect(x, y, 1, 3)
-    }
-    ctx.globalAlpha = 1
-  }
-}
-
-/** Piedra para el muro: bloques planos con junta oscura. */
-export const paintStone: Painter = (ctx, size) => {
-  ctx.fillStyle = hex('stone')
+/** Paja en capas: hileras desparejas con la punta oscura. */
+export const paintThatch: Painter = (ctx, size, random) => {
+  ctx.fillStyle = hex('thatch')
   ctx.fillRect(0, 0, size, size)
-  ctx.fillStyle = hex('earthDark')
-  for (let y = 0; y < size; y += 4) {
-    ctx.fillRect(0, y, size, 1)
-    for (let x = (y / 4) % 2 === 0 ? 0 : 4; x < size; x += 8) ctx.fillRect(x, y, 1, 4)
+  for (let x = 0; x < size; x++) {
+    const shift = Math.floor(random() * 4)
+    ctx.fillStyle = hex('thatchDark')
+    for (let y = shift; y < size; y += 8) ctx.fillRect(x, y, 1, 2)
+    if (random() < 0.3) {
+      ctx.fillStyle = hex('dirtLight')
+      ctx.fillRect(x, (shift + 4) % size, 1, 2)
+    }
   }
 }
 

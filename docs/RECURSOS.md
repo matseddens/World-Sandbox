@@ -15,18 +15,30 @@ La escala está fija: el juego se dibuja a 480 líneas y, con el zoom al máximo
 
 ### Paleta
 
+La luz es de atardecer: verdes apagados, tierra y madera cálidas, sombras hacia el violeta.
+
 | Nombre | Color | Para qué |
 | --- | --- | --- |
-| pasto oscuro / pasto / pasto claro | `#3f7a3a` `#5e9e44` `#8cc35a` | Suelo y matas |
-| hoja oscura / hoja | `#2c5a34` `#467f3c` | Árboles |
-| tierra oscura / tierra / tierra clara | `#9a7448` `#c9a46a` `#e4cc94` | Caminos y plaza |
-| barro oscuro / barro | `#5c3e28` `#7d5838` | Paredes de los escalones, troncos |
-| trigo / trigo oscuro | `#e2b84a` `#a8822e` | Campos |
-| madera / revoque | `#b08858` `#e8dcc0` | Paredes de las casas |
-| teja roja / teja naranja / pizarra | `#b4502f` `#d88a3c` `#5f6b8a` | Techos |
-| piedra | `#9c968a` | El muro |
-| tinta | `#2a2018` | Puertas, juntas |
-| agua / bruma | `#3b7fa8` `#bcd6e2` | Mar y cielo |
+| pasto oscuro / pasto / pasto claro / pasto seco | `#41603f` `#64824a` `#8b9c58` `#a9a062` | Suelo y matas |
+| hoja oscura / hoja / hoja clara | `#2b4a41` `#426848` `#6d8448` | Árboles |
+| tierra oscura / tierra / tierra clara / arena | `#8d6a4a` `#b48f63` `#d0b182` `#d6bd8e` | Caminos, plaza y playa |
+| barro oscuro / barro | `#4f3a30` `#7a5a42` | Barrancas y bordes de terraza |
+| trigo / trigo oscuro | `#d8ac4e` `#8f6f35` | Campos |
+| madera / madera oscura / revoque | `#9a7350` `#5e4436` `#d9cdb0` | Paredes, postes y vigas |
+| paja / paja oscura | `#b9a27a` `#97805c` | Techos |
+| piedra / piedra oscura | `#9a8f86` `#665d60` | El muro |
+| roca oscura / roca / roca clara / nieve | `#554e5c` `#857b80` `#b5a8a2` `#e6dcd6` | La montaña |
+| tinta | `#2a2228` | Puertas, juntas |
+| agua honda / agua / agua clara / espuma | `#1d4560` `#2f6a80` `#6fa6a6` `#e4ddcb` | Mar y ríos |
+| bruma / resplandor | `#d3a68c` `#eec08e` | Horizonte y cielo |
+
+### Gramática del cuadro
+
+1. Nada es recto, salvo lo construido: costa, huellas, bosques y terrazas tienen borde orgánico.
+2. La luz cuenta algo: la hora, el clima, y la bruma que separa lo cercano de lo lejano.
+3. Cada lugar muestra uso: humo, leña, ropa tendida, campos cercados, barro pisado.
+4. Cada pueblo se reconoce por la silueta: casas largas con tirantes cruzados en el oeste, chozas redondas en el este.
+5. El muro y la montaña dominan: cada cuadro muestra al menos uno.
 
 ## Personajes
 
@@ -46,7 +58,7 @@ Carpeta: `src/assets/personajes/<nombre>/`. Una carpeta por personaje, por ejemp
 - **Cuadros:** los que haga falta; para caminar se sugieren 4. Cada cuadro dura 0,18 s.
 - **Exportar:** *Export* → *PNG* → hoja de sprites en **una sola fila** (filas: 1, columnas: cantidad de cuadros). Queda una tira horizontal de 32 × 40 por cuadro. Una tira exportada al doble de tamaño (64 × 80 por cuadro) también funciona.
 
-Cuando hay personajes dibujados, cada habitante de la aldea toma uno, siempre el mismo para la misma semilla.
+Cuando hay personajes dibujados, cada habitante de la aldea toma uno, siempre el mismo para la misma semilla. Mientras haya pocos, el juego les cambia el color de camisa, pelo y pantalón, y les suma un sombrero, una capucha, un atado de leña o un canasto.
 
 ## Texturas
 
@@ -58,16 +70,16 @@ Carpeta: `src/assets/texturas/`.
 
 | Archivo | Dónde se usa |
 | --- | --- |
-| `pasto.png` | Suelo de todas las regiones y cara de arriba de las casillas |
+| `pasto.png` | Suelo de toda la isla. El juego lo tiñe por zonas (oscuro, claro, seco, bosque), así que conviene pintarlo alrededor del tono medio |
 | `camino.png` | Caminos y plaza de la aldea |
 | `campo.png` | Campos sembrados; de lejos tiene que leerse dorado |
-| `tierra.png` | Paredes de los escalones del terreno; conviene que tenga vetas horizontales |
-| `piedra-muro.png` | El muro |
 | `madera-1.png`, `madera-2.png`, `madera-3.png` | Paredes de las casas (tres variantes; la provisoria usa revoque claro con vigas) |
-| `techo-1.png`, `techo-2.png`, `techo-3.png` | Techos (una variante por cada pared) |
+| `techo-1.png`, `techo-2.png`, `techo-3.png` | Techos de paja (una variante por cada pared) |
 | `hojas.png` | Copas de los árboles, 16 × 16, **en grises**: el juego le pone a cada árbol su verde |
 
 Los dibujos que quedan en una subcarpeta de `texturas/` no se usan. Ahí está `borradores/pasto.png`, la primera versión del pasto: tiene ruido en toda la superficie, así que se apartó para el cuadro de referencia. Si se vuelve a dibujar con la paleta, va otra vez en `texturas/`.
+
+El muro, la montaña, las barrancas y el agua ya no usan texturas: el muro se arma piedra por piedra y lo demás lo pinta el juego con la paleta.
 
 ## Cómo verlo en el juego
 

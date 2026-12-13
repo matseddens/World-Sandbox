@@ -1,9 +1,11 @@
 import * as THREE from 'three'
 import { screenDirection } from '../camera.ts'
 import type { Point } from '../../contracts/geometry.ts'
-import { createRandom, type Random } from '../../contracts/random.ts'
+import { createRandom, deriveSeed, type Random } from '../../contracts/random.ts'
+import type { VillageSite } from '../../contracts/village.ts'
 import { CHARACTER_WORLD_HEIGHT, chooseAnimation, frameCount, type AnimationName } from '../art/catalog.ts'
 import { artCatalog, loadImage } from '../art/loader.ts'
+import { createOutfit, dress, type Outfit } from './outfit.ts'
 
 /**
  * Habitantes de la aldea como sprites. Si hay personajes dibujados en
@@ -36,7 +38,8 @@ interface Walker {
   shadow: THREE.Mesh
   strips: StripSet
   current: AnimationName | null
-  route: Point[]
+  /** Recorrido cerrado por los caminos. */
+  route: RoutePoint[]
   speed: number
   pause: number
   leg: number
@@ -47,6 +50,11 @@ interface Walker {
   facingRight: boolean
 }
 
+interface RoutePoint extends Point {
+  /** Donde se detiene: la plaza o una puerta. */
+  stop: boolean
+}
+
 export interface Villagers {
   group: THREE.Group
   /** heading: giro de la cámara, para elegir el sprite según cómo se ve el movimiento. */
@@ -55,24 +63,24 @@ export interface Villagers {
 }
 
 export function createVillagers(
-  count: number,
-  walkPoints: readonly Point[],
-  seed: number,
+  site: VillageSite,
+  walks: readonly (readonly Point[])[],
   groundAt: (point: Point) => number,
 ): Villagers {
   const group = new THREE.Group()
-  const random = createRandom(seed)
+  const random = createRandom(deriveSeed(site.seed, 'habitantes'))
   const walkers: Walker[] = []
   const characterNames = Object.keys(artCatalog.characters).sort()
   let disposed = false
   const shadowGeometry = new THREE.CircleGeometry(SHADOW_RADIUS, 10).rotateX(-Math.PI / 2)
   const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x1a1208, transparent: true, opacity: 0.4, depthWrite: false })
 
-  for (let i = 0; i < count && walkPoints.length >= 2; i++) {
+  for (let i = 0; i < site.villagers && walks.length > 0; i++) {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ alphaTest: 0.5 }))
     sprite.center.set(0.5, 0)
-    const route = Array.from({ length: 4 }, () => walkPoints[Math.floor(random() * walkPoints.length)])
-    sprite.position.set(route[0].x, groundAt(route[0]), route[0].z)
+    const route = roundTrip([pick(walks, random), pick(walks, random)], random)
+    const start = Math.floor(random() * route.length)
+    sprite.position.set(route[start].x, groundAt(route[start]), route[start].z)
     group.add(sprite)
     const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial)
     shadow.scale.set(1, 1, 0.55)
@@ -86,7 +94,7 @@ export function createVillagers(
       route,
       speed: 0.06 + random() * 0.05,
       pause: 0.6 + random() * 1.6,
-      leg: 1,
+      leg: (start + 1) % route.length,
       waiting: random() * 2,
       frameClock: 0,
       frame: 0,
@@ -98,7 +106,7 @@ export function createVillagers(
     // Personaje dibujado: se elige siempre el mismo para la misma semilla.
     if (characterNames.length > 0) {
       const name = characterNames[Math.floor(random() * characterNames.length)]
-      loadCharacter(artCatalog.characters[name])
+      loadCharacter(artCatalog.characters[name], createOutfit(site.color, random))
         .then((strips) => {
           if (disposed) return disposeStrips(strips)
           disposeStrips(walker.strips)
@@ -140,12 +148,11 @@ function updateWalker(walker: Walker, dt: number, heading: number, groundAt: (po
     if (distance <= step) {
       sprite.position.set(target.x, groundAt(target), target.z)
       walker.leg = (walker.leg + 1) % walker.route.length
-      walker.waiting = walker.pause
+      walker.waiting = target.stop ? walker.pause : 0
     } else {
       moving = true
       sprite.position.x += (dx / distance) * step
       sprite.position.z += (dz / distance) * step
-      // Sube o baja de escalón al pisar otra casilla.
       sprite.position.y = groundAt({ x: sprite.position.x, z: sprite.position.z })
       // Frente o espalda y espejo según cómo lo ve la cámara, que puede estar girada.
       const seen = screenDirection(heading, { x: dx, z: dz })
@@ -191,13 +198,27 @@ function pixelated<T extends THREE.Texture>(texture: T): T {
   return texture
 }
 
-async function loadCharacter(urls: Partial<Record<AnimationName, string>>): Promise<StripSet> {
+/**
+ * Ida y vuelta por dos caminos de la aldea, con la plaza en el medio. Cada uno
+ * camina por su lado de la huella, así no van todos en fila.
+ */
+function roundTrip(walks: readonly (readonly Point[])[], random: Random): RoutePoint[] {
+  const side = { x: (random() - 0.5) * 0.05, z: (random() - 0.5) * 0.05 }
+  const around = random() * Math.PI * 2
+  return walks.flatMap((walk) => {
+    const out = walk.map<RoutePoint>((p, i) => ({ x: p.x + side.x, z: p.z + side.z, stop: i === walk.length - 1 }))
+    // En la plaza se junta alrededor del fogón, no encima.
+    out[0] = { x: walk[0].x + Math.cos(around) * 0.14, z: walk[0].z + Math.sin(around) * 0.14, stop: true }
+    return [...out, ...out.slice(1, -1).reverse().map((p) => ({ ...p, stop: false }))]
+  })
+}
+
+async function loadCharacter(urls: Partial<Record<AnimationName, string>>, outfit: Outfit): Promise<StripSet> {
   const entries = await Promise.all(
     Object.entries(urls).map(async ([name, url]) => {
       const image = await loadImage(url)
       const frames = frameCount(image.width, image.height)
-      const texture = pixelated(new THREE.Texture(image))
-      texture.needsUpdate = true
+      const texture = pixelated(new THREE.CanvasTexture(dress(image, frames, outfit)))
       const strip: Strip = { texture, frames, aspect: image.width / frames / image.height }
       return [name, strip] as const
     }),

@@ -2,16 +2,27 @@ import * as THREE from 'three'
 import type { Point } from '../contracts/geometry.ts'
 import type { WorldMap } from '../contracts/map.ts'
 import type { VillageSite } from '../contracts/village.ts'
+import type { LandscapeSpec } from '../contracts/landscape.ts'
 import { approachView, CAMERA_FOV_DEGREES, cameraPose, clampZoom, QUARTER_TURN, type CameraView } from './camera.ts'
 import { PALETTE } from './art/palette.ts'
-import { coverAt, layoutGroundCover } from './layout/groundCover.ts'
-import { groundOffsetAt, layoutSteps } from './layout/steps.ts'
-import { layoutVillage } from './layout/village.ts'
+import { buildGround, buildMasks } from './island/ground.ts'
+import { buildPlants } from './island/plants.ts'
+import { createIslandSurface, gridHeightAt, sampleHeights } from './island/surface.ts'
+import { createForest, layoutVegetation } from './island/vegetation.ts'
+import { buildWall } from './island/wall.ts'
+import { buildRivers, buildSea, buildSky } from './island/water.ts'
+import { layoutVillage, villagePads } from './layout/village.ts'
 import { PS1_LINES } from './ps1.ts'
-import { buildTerrain, LAND_HEIGHT, mapCenter } from './terrain.ts'
-import { buildPs1Village } from './village/ps1Village.ts'
-import { buildStepGround } from './village/stepGround.ts'
+import { buildSettlement, createBuildingMaterials } from './village/settlement.ts'
 import { createVillagers } from './village/villagers.ts'
+
+/** Centro del rectángulo que contiene todas las regiones. */
+function mapCenter(map: WorldMap): Point {
+  const points = map.regions.flatMap((region) => region.polygon)
+  const xs = points.map((p) => p.x)
+  const zs = points.map((p) => p.z)
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 }
+}
 
 export interface SceneStats {
   drawCalls: number
@@ -23,7 +34,9 @@ export interface SceneStats {
 }
 
 export interface WorldSceneOptions {
-  village: VillageSite
+  landscape: LandscapeSpec
+  /** Aldeas a dibujar; la primera es la que enfoca "Ir a la aldea". */
+  villages: readonly VillageSite[]
   initialView?: CameraView
   onStats?: (stats: SceneStats) => void
 }
@@ -33,16 +46,23 @@ export interface WorldScene {
   getView(): CameraView
   goToMap(): void
   goToVillage(): void
+  /** Alterna entre la vista táctica y la cámara baja con horizonte. */
+  toggleHorizon(): void
   /** Gira la vista un cuarto de vuelta: 1 en sentido horario, -1 al revés. */
   rotate(direction: 1 | -1): void
 }
 
-const VILLAGE_ZOOM = 1
+const VILLAGE_ZOOM = 0.76
+/** Con la cámara baja el encuadre se corre hacia el muro y la montaña. */
+const HORIZON_SHIFT = { x: 1, z: 0.3 }
 const SHADOW_MAP_SIZE = 2048
-/** Medio lado del área con sombras alrededor del foco. */
-const SHADOW_RADIUS = 6
-/** Dirección del sol: desde el sudoeste, bajo, de tarde. */
-const SUN_OFFSET = { x: -6, y: 7, z: 4 }
+/** Medio lado del área con sombras: toda la isla en el mapa, la aldea de cerca. */
+const SHADOW_RADIUS = { map: 13, local: 4.5 }
+/** Dirección del sol: desde el sudoeste, bajo, al atardecer. */
+const SUN_OFFSET = { x: -17, y: 12, z: 12 }
+/** Lado de una celda del terreno. */
+const GROUND_CELL = 0.07
+const LAND_HEIGHT = 0.4
 const DOUBLE_CLICK_ZOOM = 0.85
 const WHEEL_SENSITIVITY = 0.0012
 const DRAG_THRESHOLD_PX = 3
@@ -53,7 +73,8 @@ const DRAG_THRESHOLD_PX = 3
  * misma escena: el zoom conserva la ubicación.
  */
 export function createWorldScene(container: HTMLElement, map: WorldMap, options: WorldSceneOptions): WorldScene {
-  const { village } = options
+  const { villages, landscape } = options
+  const village = villages[0]
 
   // Estilo PS1: pocas líneas, sin suavizado, ampliado con píxeles duros.
   const renderer = new THREE.WebGLRenderer({ antialias: false })
@@ -65,57 +86,65 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   renderer.domElement.style.touchAction = 'none'
   container.appendChild(renderer.domElement)
 
-  // Cielo de bruma clara: lo lejano se funde en él, como en las referencias.
+  // Bruma cálida: lo lejano se funde en el horizonte.
   const background = new THREE.Color(PALETTE.haze)
   const scene = new THREE.Scene()
   scene.background = background
   const fog = new THREE.Fog(background, 100, 200)
   scene.fog = fog
 
-  const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEGREES, 1, 0.05, 200)
+  const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEGREES, 1, 0.1, 400)
 
-  // Luz de tarde: sol cálido desde el sudoeste, cielo frío de relleno. El sol
-  // de costado separa las caras de las terrazas y proyecta sombras largas.
-  scene.add(new THREE.HemisphereLight(0xb8cce0, 0x4a3c2c, 1.05))
-  const sun = new THREE.DirectionalLight(0xffdcae, 2.1)
+  // Atardecer: sol bajo y anaranjado, con un relleno violáceo que tiñe las sombras.
+  scene.add(new THREE.HemisphereLight(0xa9b2d4, 0x6a5458, 2.0))
+  const sun = new THREE.DirectionalLight(0xffc894, 2.7)
   sun.castShadow = true
   sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
   const shadowCamera = sun.shadow.camera
-  shadowCamera.left = -SHADOW_RADIUS
-  shadowCamera.right = SHADOW_RADIUS
-  shadowCamera.top = SHADOW_RADIUS
-  shadowCamera.bottom = -SHADOW_RADIUS
   shadowCamera.near = 0.1
-  shadowCamera.far = 40
+  shadowCamera.far = 60
   sun.shadow.bias = -0.0008
-  sun.shadow.normalBias = 0.01
   scene.add(sun, sun.target)
   // El sol acompaña al foco: así la zona con sombras es siempre la que se mira.
-  const placeSun = (focus: Point, ground: number) => {
+  // Lo que da sombra está quieto: el mapa de sombras se rehace solo si se mueve el foco.
+  sun.shadow.autoUpdate = false
+  let shadowView: { x: number; z: number; zoom: number } | null = null
+  const placeSun = (focus: Point, ground: number, zoom: number) => {
+    if (shadowView && Math.hypot(focus.x - shadowView.x, focus.z - shadowView.z) < 0.01 && Math.abs(zoom - shadowView.zoom) < 0.002) return
+    shadowView = { x: focus.x, z: focus.z, zoom }
+    sun.shadow.needsUpdate = true
+    const radius = SHADOW_RADIUS.map * Math.pow(SHADOW_RADIUS.local / SHADOW_RADIUS.map, zoom)
+    if (Math.abs(shadowCamera.right - radius) > 0.01) {
+      shadowCamera.left = shadowCamera.bottom = -radius
+      shadowCamera.right = shadowCamera.top = radius
+      shadowCamera.updateProjectionMatrix()
+      sun.shadow.normalBias = radius * 0.005
+    }
     sun.position.set(focus.x + SUN_OFFSET.x, ground + SUN_OFFSET.y, focus.z + SUN_OFFSET.z)
     sun.target.position.set(focus.x, ground, focus.z)
   }
 
-  const terrain = buildTerrain(map)
-  // El suelo del mapa queda fuera de las sombras: está casi en el mismo plano
-  // que las casillas y dibujaba franjas. Las sombras viven en la parcela.
-  terrain.traverse((object) => {
-    if (object instanceof THREE.Mesh) object.userData.noShadow = true
+  // La isla es una sola superficie: terreno, aldeas, muro y gente leen la misma altura.
+  const surface = createIslandSurface(map, landscape)
+  const layouts = villages.map((site) => {
+    const region = map.regions.find((r) => r.id === site.regionId)
+    if (!region) throw new Error(`La aldea "${site.id}" apunta a la región "${site.regionId}", que no existe.`)
+    return layoutVillage(site, region.polygon, surface)
   })
-  scene.add(terrain)
-
-  const region = map.regions.find((r) => r.id === village.regionId)
-  if (!region) throw new Error(`La aldea "${village.id}" apunta a la región "${village.regionId}", que no existe.`)
-  const layout = layoutVillage(village, region.polygon)
-  const steps = layoutSteps(village, region.polygon, layout)
-  const groundAt = (point: Point) => LAND_HEIGHT + groundOffsetAt(steps, point)
-  const cover = layoutGroundCover(village, region.polygon, layout, steps)
-  // Los árboles no crecen en caminos, plaza ni campos.
-  const trees = layout.trees.filter((tree) => coverAt(steps, cover, tree.position) === 'pasto')
-  scene.add(buildStepGround(steps, cover, region.polygon))
-  scene.add(buildPs1Village(layout, trees, groundAt))
-  const villagers = createVillagers(village.villagers, layout.walkPoints, village.seed + 50, groundAt)
-  scene.add(villagers.group)
+  const grid = sampleHeights(surface, GROUND_CELL, layouts.flatMap(villagePads))
+  const groundAt = (point: Point) => gridHeightAt(grid, point)
+  const forest = createForest(landscape.seed)
+  const masks = buildMasks(surface, layouts, forest, landscape.seed)
+  const sky = buildSky()
+  const sea = buildSea(masks)
+  for (const object of [sky, sea]) object.userData.noShadow = true
+  scene.add(sky, sea, buildGround(grid, masks), buildRivers(surface.rivers))
+  scene.add(buildPlants(layoutVegetation(map, surface, forest, layouts, landscape.seed), groundAt))
+  for (const wall of map.walls) scene.add(buildWall(wall, surface, groundAt))
+  const materials = createBuildingMaterials()
+  villages.forEach((site, i) => scene.add(buildSettlement(site, layouts[i], materials, groundAt)))
+  const villagers = villages.map((site, i) => createVillagers(site, layouts[i].walks, groundAt))
+  for (const group of villagers) scene.add(group.group)
   scene.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || object.userData.flatShadow || object.userData.noShadow) return
     object.castShadow = true
@@ -125,17 +154,23 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   // --- Cámara -------------------------------------------------------------
   const center = mapCenter(map)
   let view: CameraView = options.initialView ?? { focus: center, zoom: 0 }
-  let target: CameraView = { focus: { ...view.focus }, zoom: view.zoom, heading: view.heading ?? 0 }
+  let target: CameraView = { focus: { ...view.focus }, zoom: view.zoom, heading: view.heading ?? 0, tilt: view.tilt ?? 0 }
 
   // La cámara sigue la altura del suelo con suavizado, para no saltar en cada escalón.
   let cameraGround = groundAt(view.focus)
   const applyCamera = () => {
-    const pose = cameraPose(view, cameraGround)
+    const pose = cameraPose(view, cameraGround, camera.aspect)
     camera.position.set(pose.position.x, pose.position.y, pose.position.z)
     camera.lookAt(pose.target.x, pose.target.y, pose.target.z)
     const distance = camera.position.distanceTo(new THREE.Vector3(pose.target.x, pose.target.y, pose.target.z))
-    fog.near = distance * 1.2
-    fog.far = distance * 4.5
+    const tilt = view.tilt ?? 0
+    fog.near = distance * 1.1
+    fog.far = distance * (3.6 + 1.6 * tilt)
+    if (Math.abs(camera.fov - pose.fov) > 0.01) {
+      camera.fov = pose.fov
+      camera.updateProjectionMatrix()
+    }
+    sky.position.copy(camera.position)
   }
 
   const raycaster = new THREE.Raycaster()
@@ -198,11 +233,18 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     const current = Math.round((target.heading ?? 0) / QUARTER_TURN)
     target = { ...target, heading: (current + direction) * QUARTER_TURN }
   }
+  const toggleHorizon = () => {
+    const low = (target.tilt ?? 0) < 0.5
+    target = low
+      ? { heading: 0, tilt: 1, zoom: 1, focus: { x: village.center.x + HORIZON_SHIFT.x, z: village.center.z + HORIZON_SHIFT.z } }
+      : { ...target, tilt: 0, zoom: VILLAGE_ZOOM, focus: { ...village.center } }
+  }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const key = event.key.toLowerCase()
-    if (key === 'q') rotate(-1)
+    if (key === 'h') toggleHorizon()
+    else if (key === 'q') rotate(-1)
     else if (key === 'e') rotate(1)
   }
   window.addEventListener('keydown', onKeyDown)
@@ -239,8 +281,8 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
     cameraGround += (groundAt(view.focus) - cameraGround) * (1 - Math.exp(-4 * dt))
     groundPlane.constant = -cameraGround
     applyCamera()
-    placeSun(view.focus, cameraGround)
-    villagers.update(dt, view.heading ?? 0)
+    placeSun(view.focus, cameraGround, view.zoom)
+    for (const group of villagers) group.update(dt, view.heading ?? 0)
     renderer.render(scene, camera)
     statsWindow.cpuMs += performance.now() - started
     statsWindow.frames++
@@ -259,17 +301,18 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   })
 
   return {
-    getView: () => ({ focus: { ...view.focus }, zoom: view.zoom, heading: view.heading }),
+    getView: () => ({ focus: { ...view.focus }, zoom: view.zoom, heading: view.heading, tilt: view.tilt }),
     goToMap() {
-      target = { ...target, focus: { ...center }, zoom: 0 }
+      target = { ...target, focus: { ...center }, zoom: 0, tilt: 0 }
     },
     goToVillage() {
-      target = { ...target, focus: { ...village.center }, zoom: VILLAGE_ZOOM }
+      target = { ...target, focus: { ...village.center }, zoom: VILLAGE_ZOOM, tilt: 0 }
     },
     rotate,
+    toggleHorizon,
     dispose() {
       renderer.setAnimationLoop(null)
-      villagers.dispose()
+      for (const group of villagers) group.dispose()
       observer.disconnect()
       window.removeEventListener('keydown', onKeyDown)
       canvas.removeEventListener('wheel', onWheel)
