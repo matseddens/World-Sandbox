@@ -252,8 +252,8 @@ function runs({ scenario, records }: Context): string {
     const final = record.summaries.at(-1)!
     const endings = scenario.factions.map((faction) => {
       const summary = final.factions.find((candidate) => candidate.id === faction.id)!
-      const { uno, varios } = scenario.vocabulario.grupo
-      const text = summary.population === 0 ? 'no quedó nadie' : `${summary.population} ${summary.population === 1 ? 'persona' : 'personas'}, ${summary.groups} ${summary.groups === 1 ? uno : varios}`
+      const { recurso, viviendas, grupo: { uno, varios } } = scenario.vocabulario
+      const text = summary.population === 0 ? 'no quedó nadie' : `${summary.population} ${summary.population === 1 ? 'persona' : 'personas'}, ${summary.groups} ${summary.groups === 1 ? uno : varios}. ${viviendas}: ${summary.houses}. ${recurso}: ${Math.floor(summary.food)}.`
       return `<span class="who">${swatch(faction.color)}${escapeHtml(`${faction.name}: ${text}`)}</span>`
     })
     const byYear = new Map<number, HistoryEntry[]>()

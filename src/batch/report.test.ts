@@ -43,6 +43,12 @@ describe('renderReport', () => {
     expect(html).not.toContain('Nunca pasa.')
   })
 
+  it('dice con cuántas viviendas y reservas terminó cada comunidad, con los nombres del escenario', () => {
+    const { food, houses } = records[0].summaries.at(-1)!.factions[0]
+    const { recurso, viviendas } = scenario.vocabulario
+    expect(html).toContain(`${viviendas}: ${houses}. ${recurso}: ${Math.floor(food)}.`)
+  })
+
   it('los eventos raros llevan a su mundo', () => {
     const seed = records.find((record) => record.history.some((entry) => entry.eventId === 'cometa'))!.seed
     expect(html).toMatch(new RegExp(`Miraron el cometa[\\s\\S]*href="#corrida-${seed}"`))
