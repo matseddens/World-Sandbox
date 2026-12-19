@@ -5,12 +5,12 @@ Rutas propuestas para organizar la implementación.
 | Módulo | Ruta | Posee | Depende de |
 | --- | --- | --- | --- |
 | Contratos | `src/contracts/` | Tipos y validadores de escenario, estado, guardado, corrida, canon, exportación y mensajes | Ningún módulo de juego |
-| Datos del escenario | `src/scenarios/` | Isla del muro, facciones iniciales, líderes, catálogo de eventos, mapa y reglas de campaña | Contratos |
+| Datos del escenario | `src/scenarios/` | Un directorio por escenario, en JSON: la isla del muro y la estación, que existe para probar el motor | Contratos |
 | Simulación | `src/simulation/` | Estado, generador aleatorio con semilla, comandos, economía, población, rasgos, disputas, daño, fronteras, contacto y evaluación de objetivos. Pruebas en Node junto al código. | Contratos |
 | Director | `src/simulation/director/` | Tensión acumulada y elección de eventos | Contratos, simulación |
-| Políticas de facción | `src/simulation/policies/` | Comandos de las facciones que no controla el jugador, según sus rasgos | Contratos, simulación |
+| Políticas de facción | `src/simulation/policy.ts` | Comandos de las facciones que no controla el jugador, según sus rasgos | Contratos, simulación |
 | Worker | `src/worker/` | Bucle temporal, cola de comandos y publicación de instantáneas | Contratos, simulación |
-| Corridas en lote | `src/batch/` | Ejecución en Node de muchas corridas, resúmenes y señales de ordenamiento | Contratos, simulación |
+| Corridas en lote | `src/batch/`, `scripts/simular.mjs` | Correr un mundo entero, agrupar corridas parecidas y armar el informe. `src/batch/` no toca el disco; los argumentos y los archivos son del comando. Faltan las señales de ordenamiento | Contratos, simulación |
 | Canon | `src/canon/` | Tramos, puntos de corte, reproducción de la cadena y momentos para poner en escena | Contratos, simulación |
 | Vista del mundo | `src/world-view/` | Terreno, cámara, capas estratégicas, edificios con daño, sprites, selección y puesta en escena de un momento canon | Contratos, Three.js |
 | Persistencia | `src/persistence/` | Guardar y recuperar en el navegador, migrar guardados de versiones anteriores, importar escenarios y canon, descargar JSON | Contratos |

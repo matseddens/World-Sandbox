@@ -59,7 +59,7 @@ Dos barcos llegan a costas opuestas de una isla dividida por un muro. Durante 50
 
 Demo publicada: [matseddens.github.io/LiveDemos/world-sandbox/](https://matseddens.github.io/LiveDemos/world-sandbox/).
 
-Requiere Node 20.19 o posterior (Vite 8).
+Requiere Node 20.19 o posterior (Vite 8). `npm run simular` ejecuta TypeScript directo y necesita Node 22.18 o posterior.
 
 ```
 npm install
@@ -68,8 +68,19 @@ npm run build     # compilación estática en dist/
 npm run preview   # sirve dist/ en http://localhost:4173/
 npm test          # pruebas en Node (Vitest)
 npm run lint      # Oxlint
+npm run simular   # 100 historias y un informe para leer, en corridas/
 npm run publicar -- <clon de LiveDemos>   # compila y copia la demo a world-sandbox/
 ```
+
+`npm run simular` corre un escenario muchas veces sin abrir el juego y deja `corridas/<escenario>/informe.html`, más un JSON por semilla. La carpeta no se sube al repositorio.
+
+```
+npm run simular -- --escenario isla-del-muro --corridas 100 --hasta 50
+npm run simular -- --semilla 7 --corridas 1
+npm run simular -- --semilla 7 --corridas 1 --respuestas respuestas.json
+```
+
+`--respuestas` fija decisiones para repetir un mundo cambiando una sola cosa: `[{ "factionId": "oeste", "eventId": "sequia", "optionId": "ofrendar" }]`. Los textos, familias, rasgos y eventos se corrigen en los JSON de `src/scenarios/<escenario>/`, sin tocar código.
 
 La demo se publica en el repositorio [LiveDemos](https://github.com/matseddens/LiveDemos), en la carpeta `world-sandbox/`. `npm run publicar` compila y reemplaza esa carpeta en un clon local; el commit y el push en LiveDemos se hacen a mano, después de revisar. La compilación usa rutas relativas, así funciona en cualquier carpeta.
 
