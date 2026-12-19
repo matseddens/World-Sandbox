@@ -8,9 +8,11 @@ import { fillText } from '../simulation/text.ts'
 /** Las omitidas son para el registro, y las viviendas ya se cuentan en la tabla: taparían lo que se decidió. */
 const HIDDEN_KINDS: readonly HistoryEntry['kind'][] = ['omitido', 'vivienda']
 
-/** La última entrada que vale la pena leer. */
-export function lastShown(history: readonly HistoryEntry[]): HistoryEntry | null {
-  return history.findLast((entry) => !HIDDEN_KINDS.includes(entry.kind)) ?? null
+/** La última entrada que vale la pena leer, y a qué comunidad le pasó: los relatos no siempre la nombran. */
+export function lastShown(scenario: Scenario, history: readonly HistoryEntry[]): (HistoryEntry & { community: string; color: string }) | null {
+  const entry = history.findLast(({ kind }) => !HIDDEN_KINDS.includes(kind))
+  const info = scenario.factions.find((faction) => faction.id === entry?.factionId)
+  return entry && info ? { ...entry, community: info.name, color: info.color } : null
 }
 
 export function leaderLine(scenario: Scenario, faction: FactionState, month: number): string | null {

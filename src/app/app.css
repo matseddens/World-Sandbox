@@ -221,7 +221,8 @@ body,
   opacity: 0.85;
 }
 
-.time__event span {
+.time__where {
+  display: block;
   opacity: 0.7;
 }
 

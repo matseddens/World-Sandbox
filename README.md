@@ -80,7 +80,7 @@ npm run simular -- --semilla 7 --corridas 1
 npm run simular -- --semilla 7 --corridas 1 --respuestas respuestas.json
 ```
 
-`--respuestas` fija decisiones para repetir un mundo cambiando una sola cosa: `[{ "factionId": "oeste", "eventId": "sequia", "optionId": "ofrendar" }]`. Los textos, familias, rasgos y eventos se corrigen en los JSON de `src/scenarios/<escenario>/`, sin tocar código.
+Con una sola corrida el informe se llama `informe-semilla-7.html`. Con `--respuestas` todo va a `corridas/<escenario>-con-respuestas/`, así el original queda para comparar. `--respuestas` fija decisiones para repetir un mundo cambiando una sola cosa: `[{ "factionId": "oeste", "eventId": "sequia", "optionId": "ofrendar" }]`. Los textos, familias, rasgos y eventos se corrigen en los JSON de `src/scenarios/<escenario>/`, sin tocar código.
 
 La demo se publica en el repositorio [LiveDemos](https://github.com/matseddens/LiveDemos), en la carpeta `world-sandbox/`. `npm run publicar` compila y reemplaza esa carpeta en un clon local; el commit y el push en LiveDemos se hacen a mano, después de revisar. La compilación usa rutas relativas, así funciona en cualquier carpeta.
 

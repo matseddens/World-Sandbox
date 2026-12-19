@@ -1,6 +1,6 @@
 import { parseDatum, type Condition } from '../contracts/events.ts'
 import type { Scenario } from '../contracts/scenario.ts'
-import { yearOf, type EventTarget, type FactionState, type GroupState } from '../contracts/state.ts'
+import { monthOfYear, yearOf, type EventTarget, type FactionState, type GroupState } from '../contracts/state.ts'
 import { ageOf, OWN_GROUP_BOND } from './leader.ts'
 import { averageMemories, averageTraits, bondToOthers, monthsOfFood, populationOf } from './measure.ts'
 
@@ -15,7 +15,7 @@ export function readDatum(scenario: Scenario, faction: FactionState, month: numb
   if (!datum) throw new Error(`No existe el dato "${path}".`)
   const { subject, field, key = '', part = '' } = datum
 
-  if (subject === 'mundo') return field === 'mes' ? month : yearOf(month)
+  if (subject === 'mundo') return field === 'mes' ? monthOfYear(month) : field === 'año' ? yearOf(month) : month
   if (subject === 'lider') {
     const group = faction.groups.find((candidate) => candidate.id === faction.leader?.groupId)
     if (!faction.leader || !group) return null

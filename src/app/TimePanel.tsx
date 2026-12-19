@@ -22,7 +22,7 @@ export function TimePanel({ scenario, simulation }: { scenario: Scenario; simula
   const [openId, setOpenId] = useState<string | null>(() => (window.matchMedia('(max-width: 640px)').matches ? null : scenario.factions[0].id))
   if (!snapshot) return null
   const { state, paused, speed } = snapshot
-  const lastEvent = lastShown(state.history)
+  const lastEvent = lastShown(scenario, state.history)
   const waiting = state.pending !== null
 
   function choosePlayer(player: string | null) {
@@ -126,9 +126,10 @@ export function TimePanel({ scenario, simulation }: { scenario: Scenario; simula
 
       {lastEvent && (
         <p className="time__event">
-          <span>
-            Año {yearOf(lastEvent.month)}, mes {monthOfYear(lastEvent.month)}:
-          </span>{' '}
+          <span className="time__where">
+            <i className="swatch" style={{ background: lastEvent.color }} />
+            {lastEvent.community}, año {yearOf(lastEvent.month)}, mes {monthOfYear(lastEvent.month)}
+          </span>
           {lastEvent.text}
         </p>
       )}

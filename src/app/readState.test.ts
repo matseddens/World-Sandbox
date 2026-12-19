@@ -11,9 +11,14 @@ const entry = (month: number, kind: HistoryEntry['kind'], text: string): History
 
 describe('lo que el panel lee del estado', () => {
   it('la última entrada salta las omitidas y las viviendas, que ya están en la tabla', () => {
-    expect(lastShown([entry(1, 'llegada', 'Llegan.'), entry(2, 'omitido', '')])?.text).toBe('Llegan.')
-    expect(lastShown([entry(1, 'evento', 'Hubo boda.'), entry(2, 'vivienda', 'Otra casa.')])?.text).toBe('Hubo boda.')
-    expect(lastShown([entry(2, 'omitido', '')])).toBeNull()
+    expect(lastShown(scenario, [entry(1, 'llegada', 'Llegan.'), entry(2, 'omitido', '')])?.text).toBe('Llegan.')
+    expect(lastShown(scenario, [entry(1, 'evento', 'Hubo boda.'), entry(2, 'vivienda', 'Otra casa.')])?.text).toBe('Hubo boda.')
+    expect(lastShown(scenario, [entry(2, 'omitido', '')])).toBeNull()
+  })
+
+  it('la última entrada dice a quién le pasó', () => {
+    const { name, color } = scenario.factions[0]
+    expect(lastShown(scenario, [entry(1, 'evento', 'Hubo boda.')])).toMatchObject({ community: name, color })
   })
 
   it('del líder dice nombre, grupo y edad de ahora', () => {

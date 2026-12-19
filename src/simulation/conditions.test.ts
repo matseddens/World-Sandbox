@@ -27,7 +27,9 @@ const read = (dato: string, faction = norte()) => readDatum(scenario, faction, M
 
 describe('readDatum', () => {
   it.each([
-    ['mes', 30],
+    // El mes 30 de la partida es el séptimo del tercer año, como se ve en pantalla.
+    ['mes', 7],
+    ['meses-desde-el-inicio', 30],
     ['año', 2],
     ['comunidad.meses-de-comida', 2],
     ['comunidad.poblacion', 24],
@@ -87,8 +89,8 @@ describe('evaluate', () => {
   })
 
   it('anida todas, alguna y ninguna', () => {
-    const yes = { dato: 'mes', mayor: 1 }
-    const no = { dato: 'mes', menor: 1 }
+    const yes = { dato: 'meses-desde-el-inicio', mayor: 1 }
+    const no = { dato: 'meses-desde-el-inicio', menor: 1 }
     expect(check({ todas: [yes, { alguna: [no, yes] }, { ninguna: [no, no] }] })).toBe(true)
     expect(check({ todas: [yes, no] })).toBe(false)
     expect(check({ alguna: [no, no] })).toBe(false)

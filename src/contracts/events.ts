@@ -134,7 +134,8 @@ const GROUP_FIELDS: Record<string, Kind> = {
 }
 /** Qué se puede preguntar de cada quien, y si la respuesta es un número. */
 const FIELDS: Record<Datum['subject'], Record<string, Kind>> = {
-  mundo: { mes: 'number', año: 'number' },
+  /** `mes` es el del calendario, de 1 a 12, como se ve en pantalla. */
+  mundo: { mes: 'number', año: 'number', 'meses-desde-el-inicio': 'number' },
   comunidad: {
     'meses-de-comida': 'number', poblacion: 'number', grupos: 'number', viviendas: 'number', ocupacion: 'number', 'meses-desde-hambre': 'number',
     prioridad: 'value', rasgo: 'number', recuerdo: 'number', vinculo: 'number', marca: 'value', ocurrio: 'value',

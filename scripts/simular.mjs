@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { renderReport } from '../src/batch/report.ts'
-import { parseScript, runOne } from '../src/batch/run.ts'
+import { outputNames, parseScript, runOne } from '../src/batch/run.ts'
 import { loadScenario } from '../src/scenarios/index.ts'
 
 // Corre muchos mundos y deja un informe para leer:
@@ -51,7 +51,8 @@ function readOptions() {
 
 try {
   const { scenario, count, years, first, script } = readOptions()
-  const folder = join(root, 'corridas', scenario.id)
+  const names = outputNames(scenario.id, { count, first, scripted: script !== undefined })
+  const folder = join(root, 'corridas', names.folder)
   mkdirSync(folder, { recursive: true })
 
   const started = performance.now()
@@ -61,7 +62,7 @@ try {
     writeFileSync(join(folder, `${seed}.json`), `${JSON.stringify(record)}\n`)
     records.push(record)
   }
-  const report = join(folder, 'informe.html')
+  const report = join(folder, names.report)
   writeFileSync(report, renderReport(scenario, records))
 
   console.log(`${count} ${count === 1 ? 'corrida' : 'corridas'} de ${years} años en ${((performance.now() - started) / 1000).toFixed(1)} segundos.`)

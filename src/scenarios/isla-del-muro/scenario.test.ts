@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { monthOfYear } from '../../contracts/state.ts'
 import { averageTraits, populationOf } from '../../simulation/measure.ts'
 import { advanceMonths, createInitialState } from '../../simulation/step.ts'
 import { loadIslaDelMuroScenario } from './index.ts'
@@ -51,6 +52,13 @@ describe('los eventos de la isla', () => {
   it('en casi todas sobreviven las dos comunidades', () => {
     const survivors = runs.filter((run) => run.factions.every((faction) => faction.groups.length > 0))
     expect(survivors.length).toBeGreaterThanOrEqual(25)
+  })
+
+  it('el verano generoso pasa en verano', () => {
+    const months = runs.flatMap((run) => run.history.filter((entry) => entry.eventId === 'verano-generoso').map((entry) => monthOfYear(entry.month)))
+    expect(months.length).toBeGreaterThan(20)
+    expect(Math.min(...months)).toBeGreaterThanOrEqual(6)
+    expect(Math.max(...months)).toBeLessThanOrEqual(9)
   })
 
   it('ningún efecto decide sobre el muro ni sobre el encuentro', () => {

@@ -95,8 +95,8 @@ describe('eventos programados', () => {
 
   it('si no cumple la condición, se omite y ese mes sigue el sorteo', () => {
     const scenario = fixtureScenario((raw) => {
-      const base = chain({ cuando: { dato: 'mes', mayor: 100 } })
-      Object.assign(raw, { sorteo: { comun: 1, raro: 0 }, eventos: [...base.eventos, event('c', { cuando: { dato: 'mes', mayor: 3 } })] })
+      const base = chain({ cuando: { dato: 'meses-desde-el-inicio', mayor: 100 } })
+      Object.assign(raw, { sorteo: { comun: 1, raro: 0 }, eventos: [...base.eventos, event('c', { cuando: { dato: 'meses-desde-el-inicio', mayor: 3 } })] })
     })
     const state = advanceMonths(scenario, createInitialState(scenario, 1), 4)
     const omitted = state.history.find((e) => e.kind === 'omitido')!
@@ -176,7 +176,7 @@ describe('mundos paralelos', () => {
 })
 
 describe('el jugador', () => {
-  const scenario = withEvents([event('a', { pausa: 5, cuando: { dato: 'mes', mayor: 2 } })])
+  const scenario = withEvents([event('a', { pausa: 5, cuando: { dato: 'meses-desde-el-inicio', mayor: 2 } })])
 
   it('su evento espera respuesta y las demás comunidades ya resolvieron el mes', () => {
     const state = advanceMonths(scenario, createInitialState(scenario, 1, 'norte'), 12)
@@ -195,7 +195,7 @@ describe('el jugador', () => {
   })
 
   it('el resumen del año espera a la respuesta', () => {
-    const yearly = withEvents([event('a', { pausa: 50, cuando: { dato: 'mes', mayor: 11 } })])
+    const yearly = withEvents([event('a', { pausa: 50, cuando: { dato: 'meses-desde-el-inicio', mayor: 11 } })])
     const waiting = advanceMonths(yearly, createInitialState(yearly, 1, 'norte'), 12)
     expect(waiting.yearSummaries).toEqual([])
     const after = resolveEvent(yearly, waiting, waiting.pending!, 'si', 'jugador')

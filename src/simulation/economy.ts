@@ -1,5 +1,5 @@
 import { MONTHS_PER_YEAR, type Scenario } from '../contracts/scenario.ts'
-import type { FactionState } from '../contracts/state.ts'
+import { monthOfYear, type FactionState } from '../contracts/state.ts'
 import { leverValue } from './levers.ts'
 import { populationOf, round1, roundRandom } from './measure.ts'
 import { stream } from './streams.ts'
@@ -19,7 +19,7 @@ export function stepEconomy(scenario: Scenario, faction: FactionState, month: nu
   if (population === 0) return { faction, starved: 0, built: false, harvest: 0 }
 
   const noise = 1 - rules.harvestNoise + 2 * rules.harvestNoise * stream(seed, month, faction.id, 'cosecha')()
-  const harvest = rules.harvest[(month - 1) % MONTHS_PER_YEAR] * noise
+  const harvest = rules.harvest[monthOfYear(month) - 1] * noise
   const capacity = faction.houses * rules.peoplePerHouse
   const builders = countBuilders(scenario, faction, population, capacity)
   const farming = (population - builders) / population

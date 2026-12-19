@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { depositEvents, fixtureScenario } from '../simulation/fixture.ts'
-import { parseScript, runOne } from './run.ts'
+import { outputNames, parseScript, runOne } from './run.ts'
 
 const scenario = fixtureScenario((raw) => Object.assign(raw, { eventos: depositEvents() }))
 
@@ -43,5 +43,16 @@ describe('parseScript', () => {
     expect(() => parseScript(scenario, [{ ...answer, factionId: 'luna' }])).toThrow('Respuesta 1: no existe la comunidad "luna".')
     expect(() => parseScript(scenario, [{ ...answer, eventId: 'nada' }])).toThrow('Respuesta 1: no existe el evento "nada".')
     expect(() => parseScript(scenario, [{ ...answer, optionId: 'huir' }])).toThrow('Respuesta 1: "deposito-descubierto" no tiene la opción "huir".')
+  })
+})
+
+describe('outputNames', () => {
+  it('cien corridas van a la carpeta del escenario', () => {
+    expect(outputNames('puente', { count: 100, first: 1, scripted: false })).toEqual({ folder: 'puente', report: 'informe.html' })
+  })
+
+  it('un mundo con respuestas fijas no pisa el original ni el informe de las cien', () => {
+    expect(outputNames('puente', { count: 1, first: 7, scripted: true })).toEqual({ folder: 'puente-con-respuestas', report: 'informe-semilla-7.html' })
+    expect(outputNames('puente', { count: 1, first: 7, scripted: false })).toEqual({ folder: 'puente', report: 'informe-semilla-7.html' })
   })
 })

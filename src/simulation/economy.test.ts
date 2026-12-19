@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FactionState } from '../contracts/state.ts'
+import { monthOfYear, type FactionState } from '../contracts/state.ts'
 import { stepEconomy } from './economy.ts'
 import { fixtureScenario } from './fixture.ts'
 import { createInitialState } from './step.ts'
@@ -57,5 +57,16 @@ describe('stepEconomy', () => {
       const b = stepEconomy(scenario, { ...start(scenario), priority: 'construccion' }, month, 5)
       expect(a.harvest).toBe(b.harvest)
     }
+  })
+})
+
+describe('el calendario de la cosecha', () => {
+  it('la cosecha de un mes es la que el escenario escribió para el mes que se ve en pantalla', () => {
+    const scenario = fixtureScenario((raw) => {
+      raw.rules.harvest = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      raw.rules.harvestNoise = 0
+    })
+    const { factions } = createInitialState(scenario, 1)
+    for (const month of [1, 6, 11, 12, 23]) expect(stepEconomy(scenario, factions[0], month, 1).harvest).toBe(monthOfYear(month))
   })
 })

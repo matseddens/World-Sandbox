@@ -10,7 +10,7 @@ const scenario = fixtureScenario((raw) =>
     sorteo: { comun: 0.1, raro: 0.002 },
     eventos: [
       { id: 'lluvia', toca: 'comunidad', peso: 1, pausa: 12, texto: 'Llueve.', opciones: [option('si', 'Llovió <b>&.', [{ programar: 'eco', 'en-meses': [2, 4] }]), option('no', 'No llovió.')] },
-      { id: 'eco', toca: 'comunidad', cuando: { dato: 'mes', menor: 0 }, peso: 0, pausa: 0, texto: 'Eco.', opciones: [option('x', 'Nunca pasa.')] },
+      { id: 'eco', toca: 'comunidad', cuando: { dato: 'meses-desde-el-inicio', menor: 0 }, peso: 0, pausa: 0, texto: 'Eco.', opciones: [option('x', 'Nunca pasa.')] },
       { id: 'cometa', toca: 'comunidad', peso: 1, pausa: 12, raro: true, texto: 'Un cometa.', opciones: [option('mirar', 'Miraron el cometa.')] },
     ],
   }),

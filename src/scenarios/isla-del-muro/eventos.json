@@ -94,7 +94,8 @@
     {
       "id": "verano-generoso",
       "toca": "comunidad",
-      "peso": 2,
+      "cuando": {"todas": [{"dato": "mes", "mayor": 5}, {"dato": "mes", "menor": 10}]},
+      "peso": 5,
       "pausa": 96,
       "texto": "Nadie recuerda un verano así. Las ramas se quiebran de tanto peso.",
       "opciones": [
@@ -486,8 +487,8 @@
         },
         {
           "id": "comerciar",
-          "texto": "Cambiar comida por agujas y despedirlos.",
-          "relato": "Llegó un barco con gente de otra lengua. Cambiaron semillas por agujas, y se fueron.",
+          "texto": "Cambiarles mantas por comida y despedirlos.",
+          "relato": "Llegó un barco con gente de otra lengua. Cambiaron mantas por comida, y se fueron.",
           "afines": {"codicia": 0.5, "apertura": 0.2},
           "efectos": [{"meses-de-comida": 3}, {"rasgo": "apertura", "de": "comunidad", "cambia": 5}]
         },

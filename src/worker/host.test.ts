@@ -156,7 +156,7 @@ describe('host con jugador', () => {
       sorteo: { comun: 1, raro: 0 },
       eventos: [
         {
-          id: 'lluvia', toca: 'comunidad', cuando: { dato: 'mes', mayor: 2 }, peso: 1, pausa: 10, texto: 'Llueve.',
+          id: 'lluvia', toca: 'comunidad', cuando: { dato: 'meses-desde-el-inicio', mayor: 2 }, peso: 1, pausa: 10, texto: 'Llueve.',
           opciones: [{ id: 'si', texto: 'Sí.', relato: 'Sí.', efectos: [] }, { id: 'no', texto: 'No.', relato: 'No.', efectos: [] }],
         },
       ],

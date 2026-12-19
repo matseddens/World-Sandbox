@@ -36,3 +36,11 @@ export function parseScript(scenario: Scenario, input: unknown): ScriptedAnswer[
     return parsed.data
   })
 }
+
+/** Dónde se guarda un lote. Un mundo suelto o con respuestas fijas no pisa aquello con lo que se lo quiere comparar. */
+export function outputNames(scenarioId: string, { count, first, scripted }: { count: number; first: number; scripted: boolean }): { folder: string; report: string } {
+  return {
+    folder: scripted ? `${scenarioId}-con-respuestas` : scenarioId,
+    report: count === 1 ? `informe-semilla-${first}.html` : 'informe.html',
+  }
+}
