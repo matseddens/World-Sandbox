@@ -31,7 +31,8 @@ export function buildSea(masks: GroundMasks): THREE.Mesh {
     uniforms: { mWater: { value: masks.water }, maskOrigin: { value: masks.origin }, maskSize: { value: masks.size } },
     colors: ['water', 'waterDeep', 'waterLight', 'foam'],
   })
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(170, 64).rotateX(-Math.PI / 2), material)
+  // Girado un poco: si una unión entre triángulos cae justo sobre una columna de píxeles, se ve una línea clara.
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(170, 64).rotateX(-Math.PI / 2).rotateY(0.037), material)
   sea.position.y = SEA_LEVEL
   sea.name = 'mar'
   return sea

@@ -9,6 +9,8 @@ export interface Simulation {
   /** Último rechazo del Worker, si lo hubo. */
   error: string | null
   send(command: Command): void
+  /** Empieza de nuevo: jugando una comunidad, o solo mirando si es null. */
+  restart(player: string | null): void
 }
 
 /** Arranca la simulación en su Worker y expone la última instantánea. */
@@ -22,6 +24,14 @@ export function useSimulation(): Simulation {
     worker.current?.postMessage({ id: nextId.current++, command })
   }, [])
 
+  const restart = useCallback(
+    (player: string | null) => {
+      send({ type: 'iniciar', seed: DEMO_SEED, player })
+      send({ type: 'reanudar' })
+    },
+    [send],
+  )
+
   useEffect(() => {
     const instance = new Worker(new URL('../worker/simulation.worker.ts', import.meta.url), { type: 'module' })
     worker.current = instance
@@ -31,13 +41,12 @@ export function useSimulation(): Simulation {
       else setError(message.ok ? null : message.error)
     })
     instance.addEventListener('error', () => setError('La simulación se detuvo por un error.'))
-    send({ type: 'iniciar', seed: DEMO_SEED })
-    send({ type: 'reanudar' })
+    restart(null)
     return () => {
       instance.terminate()
       worker.current = null
     }
-  }, [send])
+  }, [restart])
 
-  return { snapshot, error, send }
+  return { snapshot, error, send, restart }
 }

@@ -261,8 +261,9 @@ export function createWorldScene(container: HTMLElement, map: WorldMap, options:
   // --- Tamaño ---------------------------------------------------------------
   const resolution = new THREE.Vector2()
   const resize = (entries?: readonly ResizeObserverEntry[]) => {
-    const ratio = window.devicePixelRatio
     const exact = entries?.at(-1)?.devicePixelContentBoxSize?.[0]
+    // La densidad sale de la misma medida que el tamaño: `devicePixelRatio` puede no coincidir al imitar un teléfono.
+    const ratio = exact && container.clientWidth > 0 ? exact.inlineSize / container.clientWidth : window.devicePixelRatio
     const width = exact?.inlineSize ?? Math.round(container.clientWidth * ratio)
     const height = exact?.blockSize ?? Math.round(container.clientHeight * ratio)
     if (width === 0 || height === 0) return

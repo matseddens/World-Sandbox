@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react'
 import { aldeasDeMuestra, loadIslaDelMuroScenario, paisajeIslaDelMuro } from '../scenarios/isla-del-muro/index.ts'
 import type { SceneStats } from '../world-view/createWorldScene.ts'
 import { WorldCanvas, type WorldControls } from '../world-view/WorldCanvas.tsx'
+import { EventCard } from './EventCard.tsx'
+import { pendingCard } from './readState.ts'
 import { TimePanel } from './TimePanel.tsx'
 import { useSimulation } from './useSimulation.ts'
 
@@ -12,6 +14,7 @@ export function App() {
   const [controls, setControls] = useState<WorldControls | null>(null)
   const [stats, setStats] = useState<SceneStats | null>(null)
   const simulation = useSimulation()
+  const card = simulation.snapshot && pendingCard(scenario, simulation.snapshot.state)
   const onReady = useCallback((next: WorldControls | null) => setControls(next), [])
 
   return (
@@ -39,6 +42,10 @@ export function App() {
       </nav>
 
       <TimePanel scenario={scenario} simulation={simulation} />
+
+      {card && (
+        <EventCard key={card.key} card={card} onAnswer={(eventId, optionId) => simulation.send({ type: 'responder-evento', eventId, optionId })} />
+      )}
 
       {stats && (
         <aside className="stats" aria-label="Medición">

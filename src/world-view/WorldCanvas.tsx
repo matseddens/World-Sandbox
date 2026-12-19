@@ -44,5 +44,5 @@ export function WorldCanvas({ map, landscape, villages, onReady, onStats }: Worl
     }
   }, [map, landscape, villages, onReady])
 
-  return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+  return <div ref={containerRef} className="world" />
 }
