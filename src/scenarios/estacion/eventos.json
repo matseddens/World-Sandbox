@@ -1,0 +1,126 @@
+{
+  "sorteo": {"comun": 0.06, "raro": 0.001},
+  "eventos": [
+    {
+      "id": "fuga",
+      "toca": "comunidad",
+      "cuando": {"dato": "comunidad.meses-de-comida", "mayor": 2},
+      "peso": 2,
+      "pausa": 36,
+      "texto": "Suena la alarma. Un módulo pierde aire y nadie encuentra por dónde.",
+      "opciones": [
+        {
+          "id": "cerrar",
+          "texto": "Cerrar el módulo y darlo por perdido.",
+          "relato": "Cerraron un módulo con todo adentro. Se perdió poco aire.",
+          "afines": {"disciplina": 0.4},
+          "efectos": [{"viviendas": -1}, {"rasgo": "disciplina", "de": "comunidad", "cambia": 4}]
+        },
+        {
+          "id": "buscar",
+          "texto": "Buscar la fuga hasta encontrarla.",
+          "relato": "Buscaron la fuga dos días, con los trajes puestos. La encontraron.",
+          "afines": {"confianza": 0.3},
+          "efectos": [{"meses-de-comida": -1.5}, {"rasgo": "confianza", "de": "comunidad", "cambia": 3}]
+        }
+      ]
+    },
+    {
+      "id": "grabacion",
+      "toca": "comunidad",
+      "peso": 2,
+      "pausa": 24,
+      "texto": "{lider} encontró en un cajón una grabación de la Tierra. Son doce minutos de una playa.",
+      "opciones": [
+        {
+          "id": "verla",
+          "texto": "Verla entre todos.",
+          "relato": "Vieron la playa en la pantalla grande. La pusieron tres veces.",
+          "afines": {"nostalgia": 0.5},
+          "efectos": [{"rasgo": "nostalgia", "de": "comunidad", "cambia": 8}, {"rasgo": "disciplina", "de": "comunidad", "cambia": -2}]
+        },
+        {
+          "id": "guardarla",
+          "texto": "Devolverla al cajón y no contarlo.",
+          "relato": "Alguien encontró una grabación de la Tierra. La orden fue no hablar de eso.",
+          "afines": {"disciplina": 0.4},
+          "efectos": [{"rasgo": "nostalgia", "de": "comunidad", "cambia": -4}, {"rasgo": "confianza", "de": "comunidad", "cambia": -4}]
+        }
+      ]
+    },
+    {
+      "id": "turno-abandonado",
+      "toca": "grupo",
+      "cuando": {"dato": "grupo.rasgo.disciplina", "menor": 60},
+      "peso": 1.5,
+      "pausa": 36,
+      "texto": "La cuadrilla {grupo} dejó los filtros solos durante un turno entero.",
+      "opciones": [
+        {
+          "id": "sancionar",
+          "texto": "Sacarles la ración de aire libre por un mes.",
+          "relato": "La cuadrilla {grupo} abandonó los filtros y pagó con un mes sin salir.",
+          "afines": {"disciplina": 0.5},
+          "efectos": [{"rasgo": "disciplina", "de": "grupo", "cambia": 12}, {"vinculo": "lider", "cambia": -15}]
+        },
+        {
+          "id": "preguntar",
+          "texto": "Preguntarles qué pasó.",
+          "relato": "La cuadrilla {grupo} abandonó los filtros. Estaban mirando el cielo, por si venía alguien.",
+          "afines": {"nostalgia": 0.4},
+          "efectos": [{"rasgo": "nostalgia", "de": "grupo", "cambia": 6}, {"vinculo": "lider", "cambia": 10}]
+        }
+      ]
+    },
+    {
+      "id": "aniversario",
+      "toca": "comunidad",
+      "cuando": {"dato": "año", "mayor": 1},
+      "peso": 2,
+      "pausa": 48,
+      "texto": "Otro año sin naves. En el comedor discuten por qué.",
+      "opciones": [
+        {
+          "id": "olvido",
+          "texto": "Decir en voz alta que los olvidaron.",
+          "relato": "En el comedor alguien dijo que los habían olvidado. Nadie lo discutió.",
+          "afines": {"confianza": -0.5},
+          "efectos": [{"recuerdo": "naves", "hacia": "olvido", "de": "comunidad", "cambia": 12}, {"rasgo": "confianza", "de": "comunidad", "cambia": -6}]
+        },
+        {
+          "id": "esperar",
+          "texto": "Pedir paciencia: allá tiene que haber pasado algo.",
+          "relato": "Siguieron esperando. Dicen que allá tuvo que haber pasado algo.",
+          "afines": {"confianza": 0.5},
+          "efectos": [{"recuerdo": "naves", "hacia": "algo-paso", "de": "comunidad", "cambia": 12}, {"rasgo": "confianza", "de": "comunidad", "cambia": 3}]
+        }
+      ]
+    },
+    {
+      "id": "señal",
+      "toca": "comunidad",
+      "raro": true,
+      "unaVez": true,
+      "cuando": {"dato": "año", "mayor": 4},
+      "peso": 1,
+      "pausa": 0,
+      "texto": "La radio repite cuatro tonos. No es ninguno de los códigos que conocen.",
+      "opciones": [
+        {
+          "id": "contestar",
+          "texto": "Contestar con los mismos cuatro tonos.",
+          "relato": "Contestaron la señal. Al día siguiente eran cinco tonos.",
+          "afines": {"confianza": 0.4, "nostalgia": 0.3},
+          "efectos": [{"rasgo": "confianza", "de": "comunidad", "cambia": 15}]
+        },
+        {
+          "id": "apagar",
+          "texto": "Apagar la radio.",
+          "relato": "Apagaron la radio y votaron no volver a encenderla.",
+          "afines": {"disciplina": 0.4},
+          "efectos": [{"rasgo": "confianza", "de": "comunidad", "cambia": -12}, {"rasgo": "disciplina", "de": "comunidad", "cambia": 5}]
+        }
+      ]
+    }
+  ]
+}

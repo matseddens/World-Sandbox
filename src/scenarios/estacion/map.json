@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "estacion",
+  "name": "La estación",
+  "regions": [
+    {
+      "id": "base",
+      "name": "La base",
+      "polygon": [
+        { "x": -3, "z": -3 },
+        { "x": 3, "z": -3 },
+        { "x": 3, "z": 3 },
+        { "x": -3, "z": 3 }
+      ],
+      "neighbors": []
+    }
+  ],
+  "walls": [],
+  "landmarks": [
+    { "id": "esclusa", "kind": "landing", "name": "Esclusa principal", "regionId": "base", "position": { "x": 0, "z": 2 } }
+  ]
+}

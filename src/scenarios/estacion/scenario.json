@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 2,
+  "id": "estacion",
+  "name": "La estación",
+  "duracion": 20,
+  "vocabulario": {
+    "grupo": {"uno": "cuadrilla", "varios": "cuadrillas"},
+    "recurso": "Aire",
+    "viviendas": "Módulos",
+    "textos": {
+      "llegada": "{comunidad} cierra la esclusa. Empieza la cuenta de los días.",
+      "vivienda": "{comunidad} presuriza otro módulo. Ya son {cantidad}.",
+      "hambre": "Falta aire. Muertes: {muertes}.",
+      "division": "La cuadrilla {grupo} es demasiado grande: la mitad forma la cuadrilla {otro}.",
+      "extincion": "La cuadrilla {grupo} ya no existe.",
+      "vacia": "{comunidad}: no contesta nadie.",
+      "asume": "{lider}, de la cuadrilla {grupo}, queda al mando.",
+      "muere": "Muere {lider}, de la cuadrilla {grupo}. Tenía {edad} años.",
+      "depuesto": "Le sacan el mando a {lider}, de la cuadrilla {grupo}.",
+      "relevo": "Toman los turnos los que nacieron acá adentro."
+    }
+  },
+  "rasgos": [
+    {"id": "disciplina", "nombre": "Disciplina", "bajo": "Cada uno a su aire", "alto": "Todo por protocolo", "reposo": 50, "desgaste": 0.1},
+    {"id": "nostalgia", "nombre": "Nostalgia", "bajo": "Esto es el hogar", "alto": "Quieren volver", "reposo": 30, "desgaste": 0.4},
+    {"id": "confianza", "nombre": "Confianza en la Tierra", "bajo": "No esperan nada", "alto": "Van a venir", "reposo": 40, "desgaste": 0.2}
+  ],
+  "recuerdos": [
+    {
+      "id": "naves",
+      "pregunta": "¿Por qué dejaron de llegar las naves?",
+      "interpretaciones": [
+        {"id": "olvido", "nombre": "Nos olvidaron"},
+        {"id": "accidente", "nombre": "Hubo un accidente"},
+        {"id": "algo-paso", "nombre": "Algo pasó allá"}
+      ],
+      "desgaste": 0.2
+    }
+  ],
+  "conexiones": [
+    {"rasgo": "disciplina", "palanca": "trabajo", "en0": 0.9, "en100": 1.1},
+    {"rasgo": "confianza", "palanca": "apoyo-lider", "en0": -15, "en100": 15}
+  ],
+  "secretos": [],
+  "grupos": {"dividirCon": 12, "vinculoHermano": 40, "vinculoInicial": 15},
+  "lider": {
+    "rasgos": ["disciplina"],
+    "edadInicial": [30, 45],
+    "mortalidad": [
+      {"desde": 0, "anual": 0.02},
+      {"desde": 55, "anual": 0.08}
+    ],
+    "apoyoMinimo": -10,
+    "mesesSinApoyo": 6
+  },
+  "relevo": {"cadaAños": 15, "acercamiento": 0.3, "azar": 8, "desgasteVinculos": 0.2, "reavivadoAños": 3},
+  "politica": {"pesoLider": 0.6, "azar": 0.5, "reservaComoda": 4, "construccion": {"disciplina": 0.1}},
+  "factions": [
+    {
+      "id": "base",
+      "name": "La base",
+      "landingId": "esclusa",
+      "color": "#c9733f",
+      "start": {"food": 120, "houses": 5},
+      "grupos": [
+        {
+          "id": "filtros", "nombre": "Filtros", "miembros": 6,
+          "rasgos": {"disciplina": 70, "nostalgia": 40, "confianza": 50},
+          "recuerdos": {"naves": {"olvido": 20, "accidente": 60, "algo-paso": 20}}
+        },
+        {
+          "id": "energia", "nombre": "Energía", "miembros": 6,
+          "rasgos": {"disciplina": 60, "nostalgia": 30, "confianza": 30},
+          "recuerdos": {"naves": {"olvido": 60, "accidente": 25, "algo-paso": 15}}
+        },
+        {
+          "id": "radio", "nombre": "Radio", "miembros": 6,
+          "rasgos": {"disciplina": 40, "nostalgia": 75, "confianza": 80},
+          "recuerdos": {"naves": {"olvido": 5, "accidente": 25, "algo-paso": 70}}
+        },
+        {
+          "id": "casco", "nombre": "Casco", "miembros": 6,
+          "rasgos": {"disciplina": 50, "nostalgia": 55, "confianza": 45},
+          "recuerdos": {"naves": {"olvido": 35, "accidente": 40, "algo-paso": 25}}
+        }
+      ],
+      "nombresGrupos": ["Noche", "Esclusa", "Invernadero", "Motores"],
+      "nombresLider": ["Ibarra", "Okafor", "Lindqvist", "Sosa", "Tanaka", "Duarte", "Farah", "Kovac"]
+    }
+  ],
+  "rules": {
+    "foodPerPerson": 1,
+    "foodPerWorker": 1.2,
+    "harvest": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    "harvestNoise": 0.1,
+    "peoplePerHouse": 6,
+    "houseCost": 30,
+    "builderShare": 0.1,
+    "builderSharePriority": 0.25,
+    "buildWhenFull": 0.9,
+    "reserveMonths": 2,
+    "storageMonths": 8,
+    "birthsPerYear": 0.04,
+    "deathsPerYear": 0.02,
+    "starvation": 0.25
+  }
+}
